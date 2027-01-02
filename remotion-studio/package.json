@@ -1,0 +1,13 @@
+{
+  "name": "veloxcut-remotion-studio",
+  "private": true,
+  "version": "1.0.0",
+  "scripts": {
+    "render": "remotion render src/Root.tsx VeloxBlueprint out/video.mp4"
+  },
+  "dependencies": {
+    "react": "^19.0.1",
+    "react-dom": "^19.0.1",
+    "remotion": "^4.0.250"
+  }
+}

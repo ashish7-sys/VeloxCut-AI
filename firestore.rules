@@ -1,0 +1,380 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // =========================================================================
+    // Core Auth & Structural Validators
+    // =========================================================================
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isDocOwner() {
+      return isSignedIn() && request.auth.uid == resource.data.ownerId;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_-]+$');
+    }
+
+    function isValidTimestamp(ts) {
+      return ts is timestamp;
+    }
+
+    function isRecentTimestamp(ts) {
+      return isValidTimestamp(ts) && ts == request.time;
+    }
+
+    function optString(data, field, maxLen) {
+      return !(field in data) || (data[field] is string && data[field].size() <= maxLen);
+    }
+
+    function optBool(data, field) {
+      return !(field in data) || data[field] is bool;
+    }
+
+    function optNumber(data, field, minVal, maxVal) {
+      return !(field in data) || (data[field] is number && data[field] >= minVal && data[field] <= maxVal);
+    }
+
+    // =========================================================================
+    // Entity Schema Validators
+    // =========================================================================
+
+    function isValidUserProfile(data, uid) {
+      return data.keys().hasOnly([
+        'uid',
+        'email',
+        'displayName',
+        'photoURL',
+        'preferredAspectRatio',
+        'byokVerified',
+        'byokProvider',
+        'byokFingerprint',
+        'byokGroqVerified',
+        'byokOpenRouterVerified',
+        'encryptedVaultBlob',
+        'byokVerifiedAt',
+        'createdAt',
+        'updatedAt'
+      ])
+      && data.keys().hasAll(['uid', 'preferredAspectRatio', 'byokVerified', 'createdAt', 'updatedAt'])
+      && data.uid == uid
+      && optString(data, 'email', 256)
+      && optString(data, 'displayName', 120)
+      && optString(data, 'photoURL', 1024)
+      && data.preferredAspectRatio in ['9:16', '16:9', '1:1']
+      && data.byokVerified is bool
+      && optString(data, 'byokProvider', 40)
+      && optString(data, 'byokFingerprint', 32)
+      && optBool(data, 'byokGroqVerified')
+      && optBool(data, 'byokOpenRouterVerified')
+      && optString(data, 'encryptedVaultBlob', 16384)
+      && (!( 'byokVerifiedAt' in data ) || isValidTimestamp(data.byokVerifiedAt) || (data.byokVerifiedAt is string && data.byokVerifiedAt.size() <= 64))
+      && isValidTimestamp(data.createdAt)
+      && isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidProject(data) {
+      return data.keys().hasOnly([
+        'ownerId',
+        'title',
+        'editStyle',
+        'aspectRatio',
+        'canvasWidth',
+        'canvasHeight',
+        'fps',
+        'userPrompt',
+        'maxTimeBudgetSec',
+        'mediaFileKeys',
+        'referenceVideoKey',
+        'finalMp4S3Key',
+        'status',
+        'currentStage',
+        'progressPct',
+        'qaScore',
+        'bpm',
+        'durationMs',
+        'latestVersion',
+        'posterUrl',
+        'rawCleanupAfter',
+        'createdAt',
+        'updatedAt'
+      ])
+      && data.keys().hasAll(['ownerId', 'title', 'editStyle', 'aspectRatio', 'fps', 'maxTimeBudgetSec', 'status', 'createdAt', 'updatedAt'])
+      && data.ownerId is string && data.ownerId.size() >= 1 && data.ownerId.size() <= 128
+      && data.title is string && data.title.size() >= 1 && data.title.size() <= 140
+      && data.editStyle in ['auto_pro', 'velocity_phonk', 'cinematic_3d', 'anime_amv', 'vlog_tech']
+      && data.aspectRatio in ['9:16', '16:9', '1:1']
+      && optNumber(data, 'canvasWidth', 240, 3840)
+      && optNumber(data, 'canvasHeight', 240, 3840)
+      && data.fps in [30, 60]
+      && optString(data, 'userPrompt', 2000)
+      && data.maxTimeBudgetSec is number && data.maxTimeBudgetSec >= 600 && data.maxTimeBudgetSec <= 21600
+      && (!( 'mediaFileKeys' in data ) || (data.mediaFileKeys is list && data.mediaFileKeys.size() <= 20))
+      && optString(data, 'referenceVideoKey', 512)
+      && optString(data, 'finalMp4S3Key', 512)
+      && data.status in ['preflight', 'queued', 'running', 'completed', 'failed', 'paused_budget']
+      && optString(data, 'currentStage', 80)
+      && optNumber(data, 'progressPct', 0, 100)
+      && optNumber(data, 'qaScore', 0, 100)
+      && optNumber(data, 'bpm', 40, 240)
+      && optNumber(data, 'durationMs', 1000, 3600000)
+      && optNumber(data, 'latestVersion', 1, 1000)
+      && optString(data, 'posterUrl', 1024)
+      && optString(data, 'rawCleanupAfter', 64)
+      && isValidTimestamp(data.createdAt)
+      && isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidPreflightCheck(data, projectId) {
+      return data.keys().hasOnly([
+        'ownerId',
+        'projectId',
+        'status',
+        'missingItems',
+        'askAiLog',
+        'createdAt',
+        'updatedAt'
+      ])
+      && data.keys().hasAll(['ownerId', 'projectId', 'status', 'missingItems', 'createdAt', 'updatedAt'])
+      && data.projectId == projectId
+      && data.ownerId is string && data.ownerId.size() >= 1 && data.ownerId.size() <= 128
+      && data.status in ['pending', 'resolved', 'skipped']
+      && data.missingItems is list && data.missingItems.size() <= 25
+      && (!( 'askAiLog' in data ) || (data.askAiLog is list && data.askAiLog.size() <= 30))
+      && isValidTimestamp(data.createdAt)
+      && isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidQAPassLog(data, projectId) {
+      return data.keys().hasOnly([
+        'ownerId',
+        'projectId',
+        'passNumber',
+        'checkpoint',
+        'agentRole',
+        'modelUsed',
+        'verdict',
+        'score',
+        'summary',
+        'fixTickets',
+        'createdAt'
+      ])
+      && data.keys().hasAll(['ownerId', 'projectId', 'passNumber', 'checkpoint', 'agentRole', 'verdict', 'summary', 'createdAt'])
+      && data.projectId == projectId
+      && data.ownerId is string && data.ownerId.size() >= 1 && data.ownerId.size() <= 128
+      && data.passNumber is number && data.passNumber >= 1 && data.passNumber <= 50
+      && data.checkpoint in ['pre_render', 'mid_render_proxy_480p', 'post_render_vision']
+      && data.agentRole in ['leader_1_creative', 'leader_2_technical', 'reviewer_1_strict', 'reviewer_2_strict']
+      && optString(data, 'modelUsed', 120)
+      && data.verdict in ['plan', 'ticket', 'approved']
+      && optNumber(data, 'score', 0, 100)
+      && data.summary is string && data.summary.size() >= 1 && data.summary.size() <= 2000
+      && (!( 'fixTickets' in data ) || (data.fixTickets is list && data.fixTickets.size() <= 20))
+      && isValidTimestamp(data.createdAt);
+    }
+
+    function isValidUserReview(data) {
+      return data.keys().hasOnly([
+        'ownerId',
+        'projectId',
+        'rating',
+        'tags',
+        'comment',
+        'distilledLessonsCount',
+        'createdAt'
+      ])
+      && data.keys().hasAll(['ownerId', 'projectId', 'rating', 'tags', 'createdAt'])
+      && data.ownerId is string && data.ownerId.size() >= 1 && data.ownerId.size() <= 128
+      && data.projectId is string && data.projectId.size() >= 1 && data.projectId.size() <= 128
+      && data.rating is number && data.rating >= 1 && data.rating <= 5
+      && data.tags is list && data.tags.size() <= 12
+      && optString(data, 'comment', 1000)
+      && optNumber(data, 'distilledLessonsCount', 0, 10)
+      && isValidTimestamp(data.createdAt);
+    }
+
+    function isValidLearningLesson(data, uid) {
+      return data.keys().hasOnly([
+        'ownerId',
+        'sourceProjectId',
+        'category',
+        'rule',
+        'priority',
+        'active',
+        'createdAt'
+      ])
+      && data.keys().hasAll(['ownerId', 'category', 'rule', 'priority', 'active', 'createdAt'])
+      && data.ownerId == uid
+      && optString(data, 'sourceProjectId', 128)
+      && data.category is string && data.category.size() >= 1 && data.category.size() <= 60
+      && data.rule is string && data.rule.size() >= 3 && data.rule.size() <= 500
+      && data.priority is number && data.priority >= 1 && data.priority <= 5
+      && data.active is bool
+      && isValidTimestamp(data.createdAt);
+    }
+
+    // =========================================================================
+    // Collection Rules
+    // =========================================================================
+
+    match /users/{uid} {
+      allow read: if isValidId(uid) && isOwner(uid);
+      allow create: if isValidId(uid)
+        && isOwner(uid)
+        && isValidUserProfile(incoming(), uid)
+        && isRecentTimestamp(incoming().createdAt)
+        && isRecentTimestamp(incoming().updatedAt);
+      allow update: if isValidId(uid)
+        && isOwner(uid)
+        && isValidUserProfile(incoming(), uid)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && isRecentTimestamp(incoming().updatedAt)
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'email',
+          'displayName',
+          'photoURL',
+          'preferredAspectRatio',
+          'byokVerified',
+          'byokProvider',
+          'byokFingerprint',
+          'byokGroqVerified',
+          'byokOpenRouterVerified',
+          'encryptedVaultBlob',
+          'byokVerifiedAt',
+          'updatedAt'
+        ]);
+      allow delete: if isValidId(uid) && isOwner(uid);
+    }
+
+    match /projects/{projectId} {
+      allow read: if isValidId(projectId) && isDocOwner();
+      allow create: if isValidId(projectId)
+        && isSignedIn()
+        && incoming().ownerId == request.auth.uid
+        && isValidProject(incoming())
+        && isRecentTimestamp(incoming().createdAt)
+        && isRecentTimestamp(incoming().updatedAt);
+      allow update: if isValidId(projectId)
+        && isDocOwner()
+        && isValidProject(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && isRecentTimestamp(incoming().updatedAt)
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'title',
+          'editStyle',
+          'aspectRatio',
+          'canvasWidth',
+          'canvasHeight',
+          'fps',
+          'userPrompt',
+          'maxTimeBudgetSec',
+          'mediaFileKeys',
+          'referenceVideoKey',
+          'finalMp4S3Key',
+          'status',
+          'currentStage',
+          'progressPct',
+          'qaScore',
+          'bpm',
+          'durationMs',
+          'latestVersion',
+          'posterUrl',
+          'rawCleanupAfter',
+          'updatedAt'
+        ]);
+      allow delete: if isValidId(projectId) && isDocOwner();
+    }
+
+    match /preflight_checks/{projectId} {
+      allow read: if isValidId(projectId) && isDocOwner();
+      allow create: if isValidId(projectId)
+        && isSignedIn()
+        && incoming().ownerId == request.auth.uid
+        && isValidPreflightCheck(incoming(), projectId)
+        && isRecentTimestamp(incoming().createdAt)
+        && isRecentTimestamp(incoming().updatedAt);
+      allow update: if isValidId(projectId)
+        && isDocOwner()
+        && isValidPreflightCheck(incoming(), projectId)
+        && incoming().ownerId == existing().ownerId
+        && incoming().projectId == existing().projectId
+        && incoming().createdAt == existing().createdAt
+        && isRecentTimestamp(incoming().updatedAt)
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'status',
+          'missingItems',
+          'askAiLog',
+          'updatedAt'
+        ]);
+      allow delete: if isValidId(projectId) && isDocOwner();
+    }
+
+    match /qa_logs/{projectId}/passes/{passId} {
+      allow read: if isValidId(projectId) && isValidId(passId) && isDocOwner();
+      allow create: if isValidId(projectId)
+        && isValidId(passId)
+        && isSignedIn()
+        && incoming().ownerId == request.auth.uid
+        && isValidQAPassLog(incoming(), projectId)
+        && isRecentTimestamp(incoming().createdAt);
+      allow update: if false;
+      allow delete: if isValidId(projectId) && isValidId(passId) && isDocOwner();
+    }
+
+    match /user_reviews/{reviewId} {
+      allow read: if isValidId(reviewId) && isDocOwner();
+      allow create: if isValidId(reviewId)
+        && isSignedIn()
+        && incoming().ownerId == request.auth.uid
+        && isValidUserReview(incoming())
+        && isRecentTimestamp(incoming().createdAt);
+      allow update: if false;
+      allow delete: if isValidId(reviewId) && isDocOwner();
+    }
+
+    match /ai_learning_memory/{uid}/lessons/{lessonId} {
+      allow read: if isValidId(uid) && isValidId(lessonId) && isOwner(uid);
+      allow create: if isValidId(uid)
+        && isValidId(lessonId)
+        && isOwner(uid)
+        && isValidLearningLesson(incoming(), uid)
+        && isRecentTimestamp(incoming().createdAt);
+      allow update: if isValidId(uid)
+        && isValidId(lessonId)
+        && isOwner(uid)
+        && isValidLearningLesson(incoming(), uid)
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().diff(existing()).affectedKeys().hasOnly(['category', 'rule', 'priority', 'active']);
+      allow delete: if isValidId(uid) && isValidId(lessonId) && isOwner(uid);
+    }
+
+    match /effects_catalog/{effectId} {
+      allow read: if isValidId(effectId) && isSignedIn();
+      allow write: if false;
+    }
+
+    // Default deny catch-all
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

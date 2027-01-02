@@ -1,0 +1,6 @@
+{
+  "name": "VeloxCut AI",
+  "description": "Pro 1080p 60fps AI Video & 3D Editing Studio powered by Remotion, GLSL shaders, gl-transitions, procedural LUTs, Blender 3D, strict BYOK multi-agent QA, and private Backblaze B2 storage.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

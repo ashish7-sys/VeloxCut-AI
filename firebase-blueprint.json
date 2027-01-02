@@ -1,0 +1,189 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "User Profile",
+      "description": "Authenticated user preferences and encrypted BYOK vault metadata (never stores plaintext API keys).",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "description": "Firebase Auth UID matching the document ID." },
+        "email": { "type": "string", "description": "User email address." },
+        "displayName": { "type": "string", "description": "Display name." },
+        "photoURL": { "type": "string", "description": "Optional avatar URL." },
+        "preferredAspectRatio": { "type": "string", "enum": ["9:16", "16:9", "1:1"] },
+        "byokVerified": { "type": "boolean", "description": "Whether user has verified their own Gemini key." },
+        "byokProvider": { "type": "string", "description": "Primary BYOK provider label (gemini)." },
+        "byokFingerprint": { "type": "string", "description": "Non-sensitive masked suffix fingerprint (e.g. ...8a3F)." },
+        "byokGroqVerified": { "type": "boolean" },
+        "byokOpenRouterVerified": { "type": "boolean" },
+        "encryptedVaultBlob": { "type": "string", "description": "AES-GCM client-encrypted key vault metadata blob." },
+        "byokVerifiedAt": { "type": "string", "format": "date-time" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "preferredAspectRatio", "byokVerified", "createdAt", "updatedAt"]
+    },
+    "Project": {
+      "title": "Video Project",
+      "description": "User-owned VeloxCut AI v2 native 1080p60 MP4 editing project.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "description": "Firebase Auth UID of the owner." },
+        "title": { "type": "string" },
+        "editStyle": { "type": "string", "enum": ["auto_pro", "velocity_phonk", "cinematic_3d", "anime_amv", "vlog_tech"] },
+        "aspectRatio": { "type": "string", "enum": ["9:16", "16:9", "1:1"] },
+        "canvasWidth": { "type": "number" },
+        "canvasHeight": { "type": "number" },
+        "fps": { "type": "number", "enum": [30, 60] },
+        "userPrompt": { "type": "string" },
+        "maxTimeBudgetSec": { "type": "number" },
+        "mediaFileKeys": { "type": "array", "items": { "type": "string" } },
+        "referenceVideoKey": { "type": "string" },
+        "finalMp4S3Key": { "type": "string" },
+        "status": { "type": "string", "enum": ["preflight", "queued", "running", "completed", "failed", "paused_budget"] },
+        "currentStage": { "type": "string" },
+        "progressPct": { "type": "number" },
+        "qaScore": { "type": "number" },
+        "bpm": { "type": "number" },
+        "durationMs": { "type": "number" },
+        "latestVersion": { "type": "number" },
+        "posterUrl": { "type": "string" },
+        "rawCleanupAfter": { "type": "string", "format": "date-time" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "title", "editStyle", "aspectRatio", "fps", "maxTimeBudgetSec", "status", "createdAt", "updatedAt"]
+    },
+    "PreflightCheck": {
+      "title": "Pre-Flight Asset Check",
+      "description": "Upfront asset inspection results and Ask AI helper prompts before render dispatch.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string" },
+        "projectId": { "type": "string" },
+        "status": { "type": "string", "enum": ["pending", "resolved", "skipped"] },
+        "missingItems": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": { "type": "string" },
+              "name": { "type": "string" },
+              "category": { "type": "string" },
+              "whyNeeded": { "type": "string" },
+              "status": { "type": "string", "enum": ["missing", "uploaded", "builtin_or_skip"] },
+              "uploadedFilename": { "type": "string" }
+            }
+          }
+        },
+        "askAiLog": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "question": { "type": "string" },
+              "guidance": { "type": "string" },
+              "externalSearchPrompt": { "type": "string" },
+              "createdAt": { "type": "string" }
+            }
+          }
+        },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "projectId", "status", "missingItems", "createdAt", "updatedAt"]
+    },
+    "QAPassLog": {
+      "title": "Agency QA Pass Log",
+      "description": "Live checkpoint log from Leader 1, Leader 2, Reviewer 1, and Reviewer 2 across 3 QA checkpoints.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string" },
+        "projectId": { "type": "string" },
+        "passNumber": { "type": "number" },
+        "checkpoint": { "type": "string", "enum": ["pre_render", "mid_render_proxy_480p", "post_render_vision"] },
+        "agentRole": { "type": "string", "enum": ["leader_1_creative", "leader_2_technical", "reviewer_1_strict", "reviewer_2_strict"] },
+        "modelUsed": { "type": "string" },
+        "verdict": { "type": "string", "enum": ["plan", "ticket", "approved"] },
+        "score": { "type": "number" },
+        "summary": { "type": "string" },
+        "fixTickets": { "type": "array", "items": { "type": "string" } },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "projectId", "passNumber", "checkpoint", "agentRole", "verdict", "summary", "createdAt"]
+    },
+    "UserReview": {
+      "title": "Post-Edit User Review",
+      "description": "Post-render 1-5 star rating and feedback tags used to distill self-learning editing lessons.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string" },
+        "projectId": { "type": "string" },
+        "rating": { "type": "number" },
+        "tags": { "type": "array", "items": { "type": "string" } },
+        "comment": { "type": "string" },
+        "distilledLessonsCount": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "projectId", "rating", "tags", "createdAt"]
+    },
+    "LearningLesson": {
+      "title": "AI Learning Memory Lesson",
+      "description": "Actionable mistake-prevention editing rule distilled from past user reviews.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string" },
+        "sourceProjectId": { "type": "string" },
+        "category": { "type": "string" },
+        "rule": { "type": "string" },
+        "priority": { "type": "number" },
+        "active": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "category", "rule", "priority", "active", "createdAt"]
+    },
+    "EffectCatalogEntry": {
+      "title": "Effects Catalog Entry",
+      "description": "Read-only metadata catalog of built-in VeloxCut Pro transitions, shaders, combos, LUTs, 3D presets, and SFX.",
+      "type": "object",
+      "properties": {
+        "effectId": { "type": "string" },
+        "name": { "type": "string" },
+        "kind": { "type": "string", "enum": ["gl_transition", "custom_glsl", "fx_module", "combo_preset", "lut_cube", "blender_3d", "sfx_synth"] },
+        "category": { "type": "string" },
+        "description": { "type": "string" },
+        "parameters": { "type": "object" }
+      },
+      "required": ["effectId", "name", "kind", "category", "description"]
+    }
+  },
+  "firestore": {
+    "/users/{uid}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Per-user profile and encrypted BYOK metadata vault."
+    },
+    "/projects/{projectId}": {
+      "schema": { "$ref": "#/entities/Project" },
+      "description": "User-owned video editing projects."
+    },
+    "/preflight_checks/{projectId}": {
+      "schema": { "$ref": "#/entities/PreflightCheck" },
+      "description": "Upfront asset inspection and Ask AI logs keyed by project ID."
+    },
+    "/qa_logs/{projectId}/passes/{passId}": {
+      "schema": { "$ref": "#/entities/QAPassLog" },
+      "description": "Live multi-agent QA checkpoint logs for a project."
+    },
+    "/user_reviews/{reviewId}": {
+      "schema": { "$ref": "#/entities/UserReview" },
+      "description": "User star ratings and feedback submitted after render completion."
+    },
+    "/ai_learning_memory/{uid}/lessons/{lessonId}": {
+      "schema": { "$ref": "#/entities/LearningLesson" },
+      "description": "Distilled self-learning editing rules per user."
+    },
+    "/effects_catalog/{effectId}": {
+      "schema": { "$ref": "#/entities/EffectCatalogEntry" },
+      "description": "Global built-in VeloxCut Pro effects metadata catalog (read-only for clients)."
+    }
+  }
+}

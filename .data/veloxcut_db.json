@@ -1,0 +1,2881 @@
+{
+  "projects": [
+    {
+      "id": "D042B10A-75BC-49F8-BD85-8F7CEB92E863",
+      "title": "Midnight Tunnel Drift",
+      "editStyle": "velocity_phonk",
+      "aspectRatio": "9:16",
+      "canvasWidth": 1080,
+      "canvasHeight": 1920,
+      "fps": 60,
+      "latestVersion": 2,
+      "posterUrl": "/src/assets/images/clip_drift_night_1798542004652.jpg",
+      "finalMp4S3Key": "renders/demo/midnight_drift_v2_1080p60.mp4",
+      "durationMs": 12000,
+      "bpm": 128,
+      "qaScore": 96,
+      "maxTimeBudgetSec": 1200,
+      "rawCleanupAfter": "2027-01-02T08:08:46.894Z",
+      "createdAt": "2026-12-31T07:20:46.894Z",
+      "updatedAt": "2026-12-31T08:08:46.893Z",
+      "versions": [
+        {
+          "id": "A13DE4BF-8A67-4191-BB67-46E06D998230",
+          "projectId": "D042B10A-75BC-49F8-BD85-8F7CEB92E863",
+          "versionNumber": 2,
+          "parentVersionNumber": 1,
+          "userPrompt": "Auto Pro dark phonk velocity edit with crisp beat drops and 3D title",
+          "beatsJson": {
+            "bpm": 128,
+            "beats": [
+              {
+                "frame": 0,
+                "timeMs": 0,
+                "timeUs": 0,
+                "isDownbeat": true,
+                "rmsEnergy": 0.32,
+                "isDropPeak": false
+              },
+              {
+                "frame": 28,
+                "timeMs": 469,
+                "timeUs": 466667,
+                "isDownbeat": false,
+                "rmsEnergy": 0.273,
+                "isDropPeak": false
+              },
+              {
+                "frame": 56,
+                "timeMs": 938,
+                "timeUs": 933333,
+                "isDownbeat": false,
+                "rmsEnergy": 0.406,
+                "isDropPeak": false
+              },
+              {
+                "frame": 84,
+                "timeMs": 1406,
+                "timeUs": 1400000,
+                "isDownbeat": false,
+                "rmsEnergy": 0.359,
+                "isDropPeak": false
+              },
+              {
+                "frame": 113,
+                "timeMs": 1875,
+                "timeUs": 1883333,
+                "isDownbeat": true,
+                "rmsEnergy": 0.492,
+                "isDropPeak": false
+              },
+              {
+                "frame": 141,
+                "timeMs": 2344,
+                "timeUs": 2350000,
+                "isDownbeat": false,
+                "rmsEnergy": 0.445,
+                "isDropPeak": false
+              },
+              {
+                "frame": 169,
+                "timeMs": 2813,
+                "timeUs": 2816667,
+                "isDownbeat": false,
+                "rmsEnergy": 0.578,
+                "isDropPeak": false
+              },
+              {
+                "frame": 197,
+                "timeMs": 3281,
+                "timeUs": 3283333,
+                "isDownbeat": false,
+                "rmsEnergy": 0.67,
+                "isDropPeak": false
+              },
+              {
+                "frame": 225,
+                "timeMs": 3750,
+                "timeUs": 3750000,
+                "isDownbeat": true,
+                "rmsEnergy": 0.96,
+                "isDropPeak": true
+              },
+              {
+                "frame": 253,
+                "timeMs": 4219,
+                "timeUs": 4216667,
+                "isDownbeat": false,
+                "rmsEnergy": 0.67,
+                "isDropPeak": false
+              },
+              {
+                "frame": 281,
+                "timeMs": 4688,
+                "timeUs": 4683333,
+                "isDownbeat": false,
+                "rmsEnergy": 0.76,
+                "isDropPeak": false
+              },
+              {
+                "frame": 309,
+                "timeMs": 5156,
+                "timeUs": 5150000,
+                "isDownbeat": false,
+                "rmsEnergy": 0.67,
+                "isDropPeak": false
+              },
+              {
+                "frame": 338,
+                "timeMs": 5625,
+                "timeUs": 5633333,
+                "isDownbeat": true,
+                "rmsEnergy": 0.96,
+                "isDropPeak": true
+              },
+              {
+                "frame": 366,
+                "timeMs": 6094,
+                "timeUs": 6100000,
+                "isDownbeat": false,
+                "rmsEnergy": 0.67,
+                "isDropPeak": false
+              },
+              {
+                "frame": 394,
+                "timeMs": 6563,
+                "timeUs": 6566667,
+                "isDownbeat": false,
+                "rmsEnergy": 0.76,
+                "isDropPeak": false
+              },
+              {
+                "frame": 422,
+                "timeMs": 7031,
+                "timeUs": 7033333,
+                "isDownbeat": false,
+                "rmsEnergy": 0.67,
+                "isDropPeak": false
+              },
+              {
+                "frame": 450,
+                "timeMs": 7500,
+                "timeUs": 7500000,
+                "isDownbeat": true,
+                "rmsEnergy": 0.96,
+                "isDropPeak": true
+              },
+              {
+                "frame": 478,
+                "timeMs": 7969,
+                "timeUs": 7966667,
+                "isDownbeat": false,
+                "rmsEnergy": 0.67,
+                "isDropPeak": false
+              },
+              {
+                "frame": 506,
+                "timeMs": 8438,
+                "timeUs": 8433333,
+                "isDownbeat": false,
+                "rmsEnergy": 0.76,
+                "isDropPeak": false
+              },
+              {
+                "frame": 534,
+                "timeMs": 8906,
+                "timeUs": 8900000,
+                "isDownbeat": false,
+                "rmsEnergy": 0.67,
+                "isDropPeak": false
+              },
+              {
+                "frame": 563,
+                "timeMs": 9375,
+                "timeUs": 9383333,
+                "isDownbeat": true,
+                "rmsEnergy": 0.96,
+                "isDropPeak": false
+              },
+              {
+                "frame": 591,
+                "timeMs": 9844,
+                "timeUs": 9850000,
+                "isDownbeat": false,
+                "rmsEnergy": 0.499,
+                "isDropPeak": false
+              },
+              {
+                "frame": 619,
+                "timeMs": 10313,
+                "timeUs": 10316667,
+                "isDownbeat": false,
+                "rmsEnergy": 0.47,
+                "isDropPeak": false
+              },
+              {
+                "frame": 647,
+                "timeMs": 10781,
+                "timeUs": 10783333,
+                "isDownbeat": false,
+                "rmsEnergy": 0.26,
+                "isDropPeak": false
+              },
+              {
+                "frame": 675,
+                "timeMs": 11250,
+                "timeUs": 11250000,
+                "isDownbeat": true,
+                "rmsEnergy": 0.231,
+                "isDropPeak": false
+              },
+              {
+                "frame": 703,
+                "timeMs": 11719,
+                "timeUs": 11716667,
+                "isDownbeat": false,
+                "rmsEnergy": 0.13,
+                "isDropPeak": false
+              }
+            ]
+          },
+          "blueprintJson": {
+            "schemaVersion": "3.0.0",
+            "projectId": "D042B10A-75BC-49F8-BD85-8F7CEB92E863",
+            "versionNumber": 2,
+            "title": "Midnight Tunnel Drift",
+            "editStyle": "velocity_phonk",
+            "aspectRatio": "9:16",
+            "comboPreset": "phonk_dark_edit",
+            "lutPresetId": "lut_phonk_dark_teal",
+            "encodeSettings": {
+              "container": "mp4",
+              "codec": "h264",
+              "crf": 17,
+              "pixelFormat": "yuv420p",
+              "faststart": true,
+              "audioCodec": "aac",
+              "audioBitrateKbps": 320,
+              "loudnessLufs": -14,
+              "sidechainDucking": true
+            },
+            "canvas": {
+              "width": 1080,
+              "height": 1920,
+              "fps": 60,
+              "durationMs": 12000,
+              "bgColorHexARGB": "#ff0b0d11"
+            },
+            "audioBeatGrid": {
+              "bpm": 128,
+              "beats": [
+                {
+                  "frame": 0,
+                  "timeMs": 0,
+                  "timeUs": 0,
+                  "isDownbeat": true,
+                  "rmsEnergy": 0.32,
+                  "isDropPeak": false
+                },
+                {
+                  "frame": 28,
+                  "timeMs": 469,
+                  "timeUs": 466667,
+                  "isDownbeat": false,
+                  "rmsEnergy": 0.273,
+                  "isDropPeak": false
+                },
+                {
+                  "frame": 56,
+                  "timeMs": 938,
+                  "timeUs": 933333,
+                  "isDownbeat": false,
+                  "rmsEnergy": 0.406,
+                  "isDropPeak": false
+                },
+                {
+                  "frame": 84,
+                  "timeMs": 1406,
+                  "timeUs": 1400000,
+                  "isDownbeat": false,
+                  "rmsEnergy": 0.359,
+                  "isDropPeak": false
+                },
+                {
+                  "frame": 113,
+                  "timeMs": 1875,
+                  "timeUs": 1883333,
+                  "isDownbeat": true,
+                  "rmsEnergy": 0.492,
+                  "isDropPeak": false
+                },
+                {
+                  "frame": 141,
+                  "timeMs": 2344,
+                  "timeUs": 2350000,
+                  "isDownbeat": false,
+                  "rmsEnergy": 0.445,
+                  "isDropPeak": false
+                },
+                {
+                  "frame": 169,
+                  "timeMs": 2813,
+                  "timeUs": 2816667,
+                  "isDownbeat": false,
+                  "rmsEnergy": 0.578,
+                  "isDropPeak": false
+                },
+                {
+                  "frame": 197,
+                  "timeMs": 3281,
+                  "timeUs": 3283333,
+                  "isDownbeat": false,
+                  "rmsEnergy": 0.67,
+                  "isDropPeak": false
+                },
+                {
+                  "frame": 225,
+                  "timeMs": 3750,
+                  "timeUs": 3750000,
+                  "isDownbeat": true,
+                  "rmsEnergy": 0.96,
+                  "isDropPeak": true
+                },
+                {
+                  "frame": 253,
+                  "timeMs": 4219,
+                  "timeUs": 4216667,
+                  "isDownbeat": false,
+                  "rmsEnergy": 0.67,
+                  "isDropPeak": false
+                },
+                {
+                  "frame": 281,
+                  "timeMs": 4688,
+                  "timeUs": 4683333,
+                  "isDownbeat": false,
+                  "rmsEnergy": 0.76,
+                  "isDropPeak": false
+                },
+                {
+                  "frame": 309,
+                  "timeMs": 5156,
+                  "timeUs": 5150000,
+                  "isDownbeat": false,
+                  "rmsEnergy": 0.67,
+                  "isDropPeak": false
+                },
+                {
+                  "frame": 338,
+                  "timeMs": 5625,
+                  "timeUs": 5633333,
+                  "isDownbeat": true,
+                  "rmsEnergy": 0.96,
+                  "isDropPeak": true
+                },
+                {
+                  "frame": 366,
+                  "timeMs": 6094,
+                  "timeUs": 6100000,
+                  "isDownbeat": false,
+                  "rmsEnergy": 0.67,
+                  "isDropPeak": false
+                },
+                {
+                  "frame": 394,
+                  "timeMs": 6563,
+                  "timeUs": 6566667,
+                  "isDownbeat": false,
+                  "rmsEnergy": 0.76,
+                  "isDropPeak": false
+                },
+                {
+                  "frame": 422,
+                  "timeMs": 7031,
+                  "timeUs": 7033333,
+                  "isDownbeat": false,
+                  "rmsEnergy": 0.67,
+                  "isDropPeak": false
+                },
+                {
+                  "frame": 450,
+                  "timeMs": 7500,
+                  "timeUs": 7500000,
+                  "isDownbeat": true,
+                  "rmsEnergy": 0.96,
+                  "isDropPeak": true
+                },
+                {
+                  "frame": 478,
+                  "timeMs": 7969,
+                  "timeUs": 7966667,
+                  "isDownbeat": false,
+                  "rmsEnergy": 0.67,
+                  "isDropPeak": false
+                },
+                {
+                  "frame": 506,
+                  "timeMs": 8438,
+                  "timeUs": 8433333,
+                  "isDownbeat": false,
+                  "rmsEnergy": 0.76,
+                  "isDropPeak": false
+                },
+                {
+                  "frame": 534,
+                  "timeMs": 8906,
+                  "timeUs": 8900000,
+                  "isDownbeat": false,
+                  "rmsEnergy": 0.67,
+                  "isDropPeak": false
+                },
+                {
+                  "frame": 563,
+                  "timeMs": 9375,
+                  "timeUs": 9383333,
+                  "isDownbeat": true,
+                  "rmsEnergy": 0.96,
+                  "isDropPeak": false
+                },
+                {
+                  "frame": 591,
+                  "timeMs": 9844,
+                  "timeUs": 9850000,
+                  "isDownbeat": false,
+                  "rmsEnergy": 0.499,
+                  "isDropPeak": false
+                },
+                {
+                  "frame": 619,
+                  "timeMs": 10313,
+                  "timeUs": 10316667,
+                  "isDownbeat": false,
+                  "rmsEnergy": 0.47,
+                  "isDropPeak": false
+                },
+                {
+                  "frame": 647,
+                  "timeMs": 10781,
+                  "timeUs": 10783333,
+                  "isDownbeat": false,
+                  "rmsEnergy": 0.26,
+                  "isDropPeak": false
+                },
+                {
+                  "frame": 675,
+                  "timeMs": 11250,
+                  "timeUs": 11250000,
+                  "isDownbeat": true,
+                  "rmsEnergy": 0.231,
+                  "isDropPeak": false
+                },
+                {
+                  "frame": 703,
+                  "timeMs": 11719,
+                  "timeUs": 11716667,
+                  "isDownbeat": false,
+                  "rmsEnergy": 0.13,
+                  "isDropPeak": false
+                }
+              ]
+            },
+            "mediaRegistry": [
+              {
+                "assetId": "asset_drift_01",
+                "type": "video",
+                "uri": "/src/assets/images/clip_drift_night_1798542004652.jpg",
+                "s3Key": "raw/demo/midnight_drift/tunnel_drift_4k.mp4",
+                "filename": "tunnel_drift_4k.mp4",
+                "durationMs": 12000,
+                "width": 1080,
+                "height": 1920,
+                "fps": 60,
+                "subjectBBox": {
+                  "x": 0.14,
+                  "y": 0.44,
+                  "w": 0.72,
+                  "h": 0.28,
+                  "confidence": 0.96
+                }
+              },
+              {
+                "assetId": "asset_runner_02",
+                "type": "video",
+                "uri": "/src/assets/images/clip_street_runner_1798542005605.jpg",
+                "s3Key": "raw/demo/midnight_drift/dusk_sprint_raw.mp4",
+                "filename": "dusk_sprint_raw.mp4",
+                "durationMs": 9500,
+                "width": 1080,
+                "height": 1920,
+                "fps": 60,
+                "subjectBBox": {
+                  "x": 0.2,
+                  "y": 0.36,
+                  "w": 0.42,
+                  "h": 0.46,
+                  "confidence": 0.94
+                }
+              },
+              {
+                "assetId": "asset_bgm_01",
+                "type": "audio",
+                "uri": "sfx:builtin_night_drive_128bpm.wav",
+                "filename": "night_drive_128bpm.mp3",
+                "durationMs": 16000
+              },
+              {
+                "assetId": "asset_sfx_01",
+                "type": "sfx",
+                "uri": "sfx:sub_bass_drop.wav",
+                "filename": "sub_drop_impact.wav",
+                "durationMs": 1400
+              }
+            ],
+            "brollAnd3DTriggers": [
+              {
+                "triggerId": "trig_3d_drop",
+                "timeStartMs": 3750,
+                "timeEndMs": 6150,
+                "kind": "neon_glow_3d_text",
+                "prompt": "Transparent RGBA 3D title \"VELOCITY\" behind foreground subject with 180deg shutter motion blur",
+                "cameraPreset": "drop_punch_z"
+              }
+            ],
+            "camera3DRig": {
+              "enabled": true,
+              "lensMm": 50,
+              "sensorWidthMm": 36,
+              "sensorFit": "VERTICAL",
+              "shutterAngleDeg": 180,
+              "shutterPhaseDeg": -90,
+              "nullRigKeyframes": {
+                "masterPosition": [
+                  {
+                    "timeMs": 0,
+                    "value": [
+                      540,
+                      960,
+                      0
+                    ],
+                    "interpolation": "linear"
+                  },
+                  {
+                    "timeMs": 3750,
+                    "value": [
+                      540,
+                      960,
+                      -160
+                    ],
+                    "interpolation": "bezier",
+                    "bezier": [
+                      0,
+                      0,
+                      0.2,
+                      1
+                    ]
+                  },
+                  {
+                    "timeMs": 4250,
+                    "value": [
+                      540,
+                      960,
+                      -20
+                    ],
+                    "interpolation": "bezier",
+                    "bezier": [
+                      0.32,
+                      0.94,
+                      0.6,
+                      1
+                    ]
+                  }
+                ],
+                "tiltXDeg": [
+                  {
+                    "timeMs": 0,
+                    "value": 0,
+                    "interpolation": "linear"
+                  },
+                  {
+                    "timeMs": 3750,
+                    "value": -3.5,
+                    "interpolation": "bezier",
+                    "bezier": [
+                      0,
+                      0,
+                      0.2,
+                      1
+                    ]
+                  },
+                  {
+                    "timeMs": 4200,
+                    "value": 0,
+                    "interpolation": "linear"
+                  }
+                ]
+              }
+            },
+            "tracks": [
+              {
+                "trackId": "track_video_bg",
+                "type": "video",
+                "zIndex": 0,
+                "clips": [
+                  {
+                    "clipId": "clip_bg_1",
+                    "label": "tunnel_drift_4k",
+                    "assetId": "asset_drift_01",
+                    "timelineStartMs": 0,
+                    "timelineEndMs": 3750,
+                    "sourceInMs": 0,
+                    "sourceOutMs": 3750,
+                    "speedRamp": {
+                      "mode": "constant",
+                      "constantSpeed": 1,
+                      "opticalFlow": false
+                    },
+                    "transform": {
+                      "location": [
+                        540,
+                        960,
+                        0
+                      ],
+                      "scale": [
+                        {
+                          "timeMs": 0,
+                          "value": [
+                            1,
+                            1
+                          ],
+                          "interpolation": "linear"
+                        },
+                        {
+                          "timeMs": 3750,
+                          "value": [
+                            1.12,
+                            1.12
+                          ],
+                          "interpolation": "bezier",
+                          "bezier": [
+                            0.42,
+                            0,
+                            0.58,
+                            1
+                          ]
+                        }
+                      ],
+                      "rotationDeg": 0,
+                      "opacity": 1
+                    },
+                    "effects": [
+                      {
+                        "type": "color_grade_lut",
+                        "params": {
+                          "lutId": "lut_phonk_dark_teal"
+                        }
+                      },
+                      {
+                        "type": "film_grain",
+                        "params": {
+                          "amount": 0.06
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "clipId": "clip_bg_2",
+                    "label": "dusk_sprint_raw",
+                    "assetId": "asset_runner_02",
+                    "timelineStartMs": 3750,
+                    "timelineEndMs": 5156,
+                    "sourceInMs": 0,
+                    "sourceOutMs": 1406,
+                    "transitionIn": {
+                      "engine": "gl_transition",
+                      "name": "WhipPan",
+                      "durationMs": 280
+                    },
+                    "speedRamp": {
+                      "mode": "curve",
+                      "opticalFlow": true,
+                      "curvePoints": [
+                        {
+                          "sourceProgress": 0,
+                          "speedMultiplier": 2.4
+                        },
+                        {
+                          "sourceProgress": 0.38,
+                          "speedMultiplier": 0.42
+                        },
+                        {
+                          "sourceProgress": 1,
+                          "speedMultiplier": 1
+                        }
+                      ]
+                    },
+                    "transform": {
+                      "location": [
+                        540,
+                        960,
+                        0
+                      ],
+                      "scale": [
+                        {
+                          "timeMs": 3750,
+                          "value": [
+                            1.34,
+                            1.34
+                          ],
+                          "interpolation": "bezier",
+                          "bezier": [
+                            0,
+                            0,
+                            0.2,
+                            1
+                          ]
+                        },
+                        {
+                          "timeMs": 4090,
+                          "value": [
+                            1.04,
+                            1.04
+                          ],
+                          "interpolation": "bezier",
+                          "bezier": [
+                            0.32,
+                            0.94,
+                            0.6,
+                            1
+                          ]
+                        },
+                        {
+                          "timeMs": 5156,
+                          "value": [
+                            1.1,
+                            1.1
+                          ],
+                          "interpolation": "linear"
+                        }
+                      ],
+                      "rotationDeg": [
+                        {
+                          "timeMs": 3750,
+                          "value": 1.8,
+                          "interpolation": "bezier",
+                          "bezier": [
+                            0,
+                            0,
+                            0.2,
+                            1
+                          ]
+                        },
+                        {
+                          "timeMs": 4010,
+                          "value": 0,
+                          "interpolation": "linear"
+                        }
+                      ],
+                      "opacity": 1
+                    },
+                    "effects": [
+                      {
+                        "type": "motion_blur",
+                        "params": {
+                          "strength": 0.9
+                        }
+                      },
+                      {
+                        "type": "exposure_flash",
+                        "params": {
+                          "exposure": [
+                            {
+                              "timeMs": 3750,
+                              "value": 0.92,
+                              "interpolation": "bezier",
+                              "bezier": [
+                                0,
+                                0,
+                                0.2,
+                                1
+                              ]
+                            },
+                            {
+                              "timeMs": 4070,
+                              "value": 0,
+                              "interpolation": "linear"
+                            }
+                          ]
+                        }
+                      },
+                      {
+                        "type": "camera_shake",
+                        "params": {
+                          "magnitude": 22,
+                          "freqHz": 14
+                        }
+                      },
+                      {
+                        "type": "rgb_split",
+                        "params": {
+                          "offsetPx": 6
+                        }
+                      },
+                      {
+                        "type": "color_grade_lut",
+                        "params": {
+                          "lutId": "lut_phonk_dark_teal"
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "clipId": "clip_bg_3",
+                    "label": "tunnel_drift_4k",
+                    "assetId": "asset_drift_01",
+                    "timelineStartMs": 5156,
+                    "timelineEndMs": 6563,
+                    "sourceInMs": 0,
+                    "sourceOutMs": 1407,
+                    "transitionIn": {
+                      "engine": "gl_transition",
+                      "name": "CrossZoom",
+                      "durationMs": 300
+                    },
+                    "speedRamp": {
+                      "mode": "curve",
+                      "opticalFlow": true,
+                      "curvePoints": [
+                        {
+                          "sourceProgress": 0,
+                          "speedMultiplier": 2.4
+                        },
+                        {
+                          "sourceProgress": 0.38,
+                          "speedMultiplier": 0.42
+                        },
+                        {
+                          "sourceProgress": 1,
+                          "speedMultiplier": 1
+                        }
+                      ]
+                    },
+                    "transform": {
+                      "location": [
+                        540,
+                        960,
+                        0
+                      ],
+                      "scale": [
+                        {
+                          "timeMs": 5156,
+                          "value": [
+                            1,
+                            1
+                          ],
+                          "interpolation": "linear"
+                        },
+                        {
+                          "timeMs": 6563,
+                          "value": [
+                            1.12,
+                            1.12
+                          ],
+                          "interpolation": "bezier",
+                          "bezier": [
+                            0.42,
+                            0,
+                            0.58,
+                            1
+                          ]
+                        }
+                      ],
+                      "rotationDeg": [
+                        {
+                          "timeMs": 5156,
+                          "value": -1.8,
+                          "interpolation": "bezier",
+                          "bezier": [
+                            0,
+                            0,
+                            0.2,
+                            1
+                          ]
+                        },
+                        {
+                          "timeMs": 5416,
+                          "value": 0,
+                          "interpolation": "linear"
+                        }
+                      ],
+                      "opacity": 1
+                    },
+                    "effects": [
+                      {
+                        "type": "color_grade_lut",
+                        "params": {
+                          "lutId": "lut_phonk_dark_teal"
+                        }
+                      },
+                      {
+                        "type": "film_grain",
+                        "params": {
+                          "amount": 0.06
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "clipId": "clip_bg_4",
+                    "label": "dusk_sprint_raw",
+                    "assetId": "asset_runner_02",
+                    "timelineStartMs": 6563,
+                    "timelineEndMs": 7969,
+                    "sourceInMs": 0,
+                    "sourceOutMs": 1406,
+                    "transitionIn": {
+                      "engine": "custom_glsl",
+                      "name": "shake_cut",
+                      "durationMs": 240
+                    },
+                    "speedRamp": {
+                      "mode": "curve",
+                      "opticalFlow": true,
+                      "curvePoints": [
+                        {
+                          "sourceProgress": 0,
+                          "speedMultiplier": 2.4
+                        },
+                        {
+                          "sourceProgress": 0.38,
+                          "speedMultiplier": 0.42
+                        },
+                        {
+                          "sourceProgress": 1,
+                          "speedMultiplier": 1
+                        }
+                      ]
+                    },
+                    "transform": {
+                      "location": [
+                        540,
+                        960,
+                        0
+                      ],
+                      "scale": [
+                        {
+                          "timeMs": 6563,
+                          "value": [
+                            1,
+                            1
+                          ],
+                          "interpolation": "linear"
+                        },
+                        {
+                          "timeMs": 7969,
+                          "value": [
+                            1.12,
+                            1.12
+                          ],
+                          "interpolation": "bezier",
+                          "bezier": [
+                            0.42,
+                            0,
+                            0.58,
+                            1
+                          ]
+                        }
+                      ],
+                      "rotationDeg": [
+                        {
+                          "timeMs": 6563,
+                          "value": 1.8,
+                          "interpolation": "bezier",
+                          "bezier": [
+                            0,
+                            0,
+                            0.2,
+                            1
+                          ]
+                        },
+                        {
+                          "timeMs": 6823,
+                          "value": 0,
+                          "interpolation": "linear"
+                        }
+                      ],
+                      "opacity": 1
+                    },
+                    "effects": [
+                      {
+                        "type": "color_grade_lut",
+                        "params": {
+                          "lutId": "lut_phonk_dark_teal"
+                        }
+                      },
+                      {
+                        "type": "film_grain",
+                        "params": {
+                          "amount": 0.06
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "clipId": "clip_bg_5",
+                    "label": "tunnel_drift_4k",
+                    "assetId": "asset_drift_01",
+                    "timelineStartMs": 7969,
+                    "timelineEndMs": 9375,
+                    "sourceInMs": 0,
+                    "sourceOutMs": 1406,
+                    "transitionIn": {
+                      "engine": "gl_transition",
+                      "name": "GlitchBands",
+                      "durationMs": 220
+                    },
+                    "speedRamp": {
+                      "mode": "curve",
+                      "opticalFlow": true,
+                      "curvePoints": [
+                        {
+                          "sourceProgress": 0,
+                          "speedMultiplier": 2.4
+                        },
+                        {
+                          "sourceProgress": 0.38,
+                          "speedMultiplier": 0.42
+                        },
+                        {
+                          "sourceProgress": 1,
+                          "speedMultiplier": 1
+                        }
+                      ]
+                    },
+                    "transform": {
+                      "location": [
+                        540,
+                        960,
+                        0
+                      ],
+                      "scale": [
+                        {
+                          "timeMs": 7969,
+                          "value": [
+                            1,
+                            1
+                          ],
+                          "interpolation": "linear"
+                        },
+                        {
+                          "timeMs": 9375,
+                          "value": [
+                            1.12,
+                            1.12
+                          ],
+                          "interpolation": "bezier",
+                          "bezier": [
+                            0.42,
+                            0,
+                            0.58,
+                            1
+                          ]
+                        }
+                      ],
+                      "rotationDeg": [
+                        {
+                          "timeMs": 7969,
+                          "value": -1.8,
+                          "interpolation": "bezier",
+                          "bezier": [
+                            0,
+                            0,
+                            0.2,
+                            1
+                          ]
+                        },
+                        {
+                          "timeMs": 8229,
+                          "value": 0,
+                          "interpolation": "linear"
+                        }
+                      ],
+                      "opacity": 1
+                    },
+                    "effects": [
+                      {
+                        "type": "color_grade_lut",
+                        "params": {
+                          "lutId": "lut_phonk_dark_teal"
+                        }
+                      },
+                      {
+                        "type": "film_grain",
+                        "params": {
+                          "amount": 0.06
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "clipId": "clip_bg_6",
+                    "label": "dusk_sprint_raw",
+                    "assetId": "asset_runner_02",
+                    "timelineStartMs": 9375,
+                    "timelineEndMs": 12000,
+                    "sourceInMs": 0,
+                    "sourceOutMs": 2625,
+                    "transitionIn": {
+                      "engine": "custom_glsl",
+                      "name": "pull_zoom_blur",
+                      "durationMs": 320
+                    },
+                    "speedRamp": {
+                      "mode": "curve",
+                      "opticalFlow": true,
+                      "curvePoints": [
+                        {
+                          "sourceProgress": 0,
+                          "speedMultiplier": 2.4
+                        },
+                        {
+                          "sourceProgress": 0.38,
+                          "speedMultiplier": 0.42
+                        },
+                        {
+                          "sourceProgress": 1,
+                          "speedMultiplier": 1
+                        }
+                      ]
+                    },
+                    "transform": {
+                      "location": [
+                        540,
+                        960,
+                        0
+                      ],
+                      "scale": [
+                        {
+                          "timeMs": 9375,
+                          "value": [
+                            1,
+                            1
+                          ],
+                          "interpolation": "linear"
+                        },
+                        {
+                          "timeMs": 12000,
+                          "value": [
+                            1.12,
+                            1.12
+                          ],
+                          "interpolation": "bezier",
+                          "bezier": [
+                            0.42,
+                            0,
+                            0.58,
+                            1
+                          ]
+                        }
+                      ],
+                      "rotationDeg": [
+                        {
+                          "timeMs": 9375,
+                          "value": 1.8,
+                          "interpolation": "bezier",
+                          "bezier": [
+                            0,
+                            0,
+                            0.2,
+                            1
+                          ]
+                        },
+                        {
+                          "timeMs": 9635,
+                          "value": 0,
+                          "interpolation": "linear"
+                        }
+                      ],
+                      "opacity": 1
+                    },
+                    "effects": [
+                      {
+                        "type": "color_grade_lut",
+                        "params": {
+                          "lutId": "lut_phonk_dark_teal"
+                        }
+                      },
+                      {
+                        "type": "film_grain",
+                        "params": {
+                          "amount": 0.06
+                        }
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "trackId": "track_text_hero",
+                "type": "text",
+                "zIndex": 1,
+                "clips": [
+                  {
+                    "clipId": "clip_txt_drop",
+                    "label": "Hero Drop Title",
+                    "timelineStartMs": 3750,
+                    "timelineEndMs": 6150,
+                    "text": {
+                      "content": "VELOCITY",
+                      "fontName": "PlusJakartaSans-ExtraBold.ttf",
+                      "fontSize": 124,
+                      "colorHexARGB": "#fff59e0b",
+                      "align": "center",
+                      "wrapWidth": 929,
+                      "strokeColorHexARGB": "#ff0b0d11",
+                      "strokeSizePx": 4,
+                      "shadowColorHexARGB": "#cc000000",
+                      "shadowSizePx": 22
+                    },
+                    "transform": {
+                      "location": [
+                        540,
+                        653,
+                        0
+                      ],
+                      "scale": [
+                        {
+                          "timeMs": 3750,
+                          "value": [
+                            0.76,
+                            0.76
+                          ],
+                          "interpolation": "bezier",
+                          "bezier": [
+                            0,
+                            0,
+                            0.2,
+                            1
+                          ]
+                        },
+                        {
+                          "timeMs": 4010,
+                          "value": [
+                            1,
+                            1
+                          ],
+                          "interpolation": "bezier",
+                          "bezier": [
+                            0.32,
+                            0.94,
+                            0.6,
+                            1
+                          ]
+                        }
+                      ],
+                      "rotationDeg": 0,
+                      "opacity": [
+                        {
+                          "timeMs": 3750,
+                          "value": 0,
+                          "interpolation": "linear"
+                        },
+                        {
+                          "timeMs": 3870,
+                          "value": 1,
+                          "interpolation": "linear"
+                        },
+                        {
+                          "timeMs": 5930,
+                          "value": 1,
+                          "interpolation": "linear"
+                        },
+                        {
+                          "timeMs": 6150,
+                          "value": 0,
+                          "interpolation": "linear"
+                        }
+                      ]
+                    },
+                    "effects": [
+                      {
+                        "type": "neon_bloom",
+                        "params": {
+                          "intensity": 0.65,
+                          "threshold": 0.72
+                        }
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "trackId": "track_video_fg_cutout",
+                "type": "video",
+                "zIndex": 2,
+                "clips": [
+                  {
+                    "clipId": "clip_fg_subject",
+                    "label": "FG Subject Depth Mask",
+                    "assetId": "asset_drift_01",
+                    "timelineStartMs": 3750,
+                    "timelineEndMs": 6150,
+                    "sourceInMs": 0,
+                    "sourceOutMs": 2400,
+                    "depthMasking": {
+                      "enabled": true,
+                      "mode": "subject_depth",
+                      "featherPx": 2.5,
+                      "textBehindSubjectGroupId": "grp_hero_drop"
+                    },
+                    "transform": {
+                      "location": [
+                        540,
+                        960,
+                        0
+                      ],
+                      "scale": [
+                        1.04,
+                        1.04
+                      ],
+                      "rotationDeg": 0,
+                      "opacity": 1
+                    }
+                  }
+                ]
+              },
+              {
+                "trackId": "track_audio_bgm",
+                "type": "audio",
+                "zIndex": 10,
+                "clips": [
+                  {
+                    "clipId": "clip_audio_main",
+                    "label": "night_drive_128bpm.mp3",
+                    "assetId": "asset_bgm_01",
+                    "timelineStartMs": 0,
+                    "timelineEndMs": 12000,
+                    "sourceInMs": 0,
+                    "sourceOutMs": 12000,
+                    "audio": {
+                      "volumeKeyframes": [
+                        {
+                          "timeMs": 0,
+                          "value": 0.85,
+                          "interpolation": "linear"
+                        },
+                        {
+                          "timeMs": 3750,
+                          "value": 1,
+                          "interpolation": "linear"
+                        },
+                        {
+                          "timeMs": 11000,
+                          "value": 1,
+                          "interpolation": "linear"
+                        },
+                        {
+                          "timeMs": 12000,
+                          "value": 0,
+                          "interpolation": "linear"
+                        }
+                      ],
+                      "fadeInMs": 300,
+                      "fadeOutMs": 1000,
+                      "duckUnderTrackIds": [
+                        "track_sfx_hits"
+                      ]
+                    }
+                  }
+                ]
+              },
+              {
+                "trackId": "track_sfx_hits",
+                "type": "sfx",
+                "zIndex": 11,
+                "clips": [
+                  {
+                    "clipId": "clip_sfx_drop",
+                    "label": "Synthesized Sub Bass Drop",
+                    "assetId": "asset_sfx_01",
+                    "timelineStartMs": 3670,
+                    "timelineEndMs": 5150,
+                    "sourceInMs": 0,
+                    "sourceOutMs": 1480,
+                    "audio": {
+                      "volumeKeyframes": [
+                        {
+                          "timeMs": 3670,
+                          "value": 1.1,
+                          "interpolation": "linear"
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          "qaScore": 96,
+          "qaReport": {
+            "pass": true,
+            "overallScore": 96,
+            "reviewer1Approved": true,
+            "reviewer2Approved": true,
+            "earlyExitTriggered": true,
+            "defects": []
+          },
+          "changeSummary": "Native 1080p60 MP4 · Phonk Dark Edit combo + Phonk Dark Teal LUT.",
+          "createdAt": "2026-12-31T08:08:46.893Z"
+        }
+      ],
+      "agencyLogs": [
+        {
+          "id": "BDFEB5EE-9AF0-4577-B62E-612DAE736B28",
+          "projectId": "D042B10A-75BC-49F8-BD85-8F7CEB92E863",
+          "passNumber": 1,
+          "checkpoint": "pre_render",
+          "agentRole": "leader_1_creative",
+          "agentLabel": "Leader 1 · Creative Director",
+          "modelUsed": "gemini-2.5-flash",
+          "verdict": "plan",
+          "score": 94,
+          "summary": "Hook opens with tunnel headlight sweep; 128 BPM beat drop hits VELOCITY text behind car silhouette.",
+          "fixTickets": [],
+          "createdAt": "2026-12-31T07:20:46.894Z"
+        },
+        {
+          "id": "8C4474A6-8428-4020-BECF-EC423B7C0198",
+          "projectId": "D042B10A-75BC-49F8-BD85-8F7CEB92E863",
+          "passNumber": 1,
+          "checkpoint": "pre_render",
+          "agentRole": "leader_2_technical",
+          "agentLabel": "Leader 2 · Technical VFX & Audio",
+          "modelUsed": "gemini-2.0-flash",
+          "verdict": "plan",
+          "score": 95,
+          "summary": "Assigned Phonk Dark Edit combo, Phonk Dark Teal .cube LUT, WhipPan/CrossZoom gl-transitions, CRF 17, -14 LUFS.",
+          "fixTickets": [],
+          "createdAt": "2026-12-31T07:20:46.894Z"
+        },
+        {
+          "id": "F7A9451D-3AF9-4EDA-B47C-385F81E53E59",
+          "projectId": "D042B10A-75BC-49F8-BD85-8F7CEB92E863",
+          "passNumber": 1,
+          "checkpoint": "mid_render_proxy_480p",
+          "agentRole": "reviewer_1_strict",
+          "agentLabel": "Reviewer 1 · Strict QA (480p Proxy)",
+          "modelUsed": "gemini-2.5-flash",
+          "verdict": "ticket",
+          "score": 84,
+          "summary": "480p proxy frame #225 shows hero caption slightly low near roofline; shift Y to 0.34.",
+          "fixTickets": [
+            "Lift VELOCITY drop title Y anchor to 0.34 normalized so car headlights remain unobstructed."
+          ],
+          "createdAt": "2026-12-31T07:20:46.894Z"
+        },
+        {
+          "id": "3A6DFBAC-A022-4175-8543-D674CC3B0D3E",
+          "projectId": "D042B10A-75BC-49F8-BD85-8F7CEB92E863",
+          "passNumber": 2,
+          "checkpoint": "mid_render_proxy_480p",
+          "agentRole": "reviewer_1_strict",
+          "agentLabel": "Reviewer 1 · Strict QA (480p Proxy)",
+          "modelUsed": "gemini-2.5-flash",
+          "verdict": "approved",
+          "score": 96,
+          "summary": "Caption clearance fixed on 480p proxy sheet. Beat cuts feel tight and punchy — approved.",
+          "fixTickets": [],
+          "createdAt": "2026-12-31T08:08:46.893Z"
+        },
+        {
+          "id": "81C9B357-97D0-47BC-A479-0572B2896797",
+          "projectId": "D042B10A-75BC-49F8-BD85-8F7CEB92E863",
+          "passNumber": 2,
+          "checkpoint": "post_render_vision",
+          "agentRole": "reviewer_2_strict",
+          "agentLabel": "Reviewer 2 · Strict QA (Final Vision)",
+          "modelUsed": "gemini-2.0-flash",
+          "verdict": "approved",
+          "score": 96,
+          "summary": "Native 1080p60 H.264 CRF 17, 320kbps AAC at -14 LUFS verified with zero clipping — early exit approved.",
+          "fixTickets": [],
+          "createdAt": "2026-12-31T08:08:46.893Z"
+        }
+      ]
+    },
+    {
+      "id": "84B5EE40-E69B-476B-9C2C-49F9A06CAE2A",
+      "title": "Calibre 09 Promo",
+      "editStyle": "cinematic_3d",
+      "aspectRatio": "16:9",
+      "canvasWidth": 1920,
+      "canvasHeight": 1080,
+      "fps": 60,
+      "latestVersion": 1,
+      "posterUrl": "/src/assets/images/clip_product_watch_1798542007154.jpg",
+      "finalMp4S3Key": "renders/demo/calibre_09_v1_1080p60.mp4",
+      "durationMs": 10000,
+      "bpm": 108,
+      "qaScore": 94,
+      "maxTimeBudgetSec": 1800,
+      "rawCleanupAfter": "2027-01-02T08:08:46.894Z",
+      "createdAt": "2026-12-31T07:20:46.894Z",
+      "updatedAt": "2026-12-31T07:20:46.894Z",
+      "versions": [
+        {
+          "id": "9A1B9856-ADBC-44BE-BB7E-A86C36720971",
+          "projectId": "84B5EE40-E69B-476B-9C2C-49F9A06CAE2A",
+          "versionNumber": 1,
+          "parentVersionNumber": null,
+          "userPrompt": "Minimal luxury 16:9 showcase with brushed titanium 3D title and moody cinema LUT",
+          "beatsJson": {
+            "bpm": 108,
+            "beats": [
+              {
+                "frame": 0,
+                "timeMs": 0,
+                "timeUs": 0,
+                "isDownbeat": true,
+                "rmsEnergy": 0.32,
+                "isDropPeak": false
+              },
+              {
+                "frame": 33,
+                "timeMs": 556,
+                "timeUs": 550000,
+                "isDownbeat": false,
+                "rmsEnergy": 0.291,
+                "isDropPeak": false
+              },
+              {
+                "frame": 67,
+                "timeMs": 1111,
+                "timeUs": 1116667,
+                "isDownbeat": false,
+                "rmsEnergy": 0.442,
+                "isDropPeak": false
+              },
+              {
+                "frame": 100,
+                "timeMs": 1667,
+                "timeUs": 1666667,
+                "isDownbeat": false,
+                "rmsEnergy": 0.413,
+                "isDropPeak": false
+              },
+              {
+                "frame": 133,
+                "timeMs": 2222,
+                "timeUs": 2216667,
+                "isDownbeat": true,
+                "rmsEnergy": 0.564,
+                "isDropPeak": false
+              },
+              {
+                "frame": 167,
+                "timeMs": 2778,
+                "timeUs": 2783333,
+                "isDownbeat": false,
+                "rmsEnergy": 0.67,
+                "isDropPeak": false
+              },
+              {
+                "frame": 200,
+                "timeMs": 3333,
+                "timeUs": 3333333,
+                "isDownbeat": false,
+                "rmsEnergy": 0.76,
+                "isDropPeak": false
+              },
+              {
+                "frame": 233,
+                "timeMs": 3889,
+                "timeUs": 3883333,
+                "isDownbeat": false,
+                "rmsEnergy": 0.67,
+                "isDropPeak": false
+              },
+              {
+                "frame": 267,
+                "timeMs": 4444,
+                "timeUs": 4450000,
+                "isDownbeat": true,
+                "rmsEnergy": 0.96,
+                "isDropPeak": true
+              },
+              {
+                "frame": 300,
+                "timeMs": 5000,
+                "timeUs": 5000000,
+                "isDownbeat": false,
+                "rmsEnergy": 0.67,
+                "isDropPeak": false
+              },
+              {
+                "frame": 333,
+                "timeMs": 5556,
+                "timeUs": 5550000,
+                "isDownbeat": false,
+                "rmsEnergy": 0.76,
+                "isDropPeak": false
+              },
+              {
+                "frame": 367,
+                "timeMs": 6111,
+                "timeUs": 6116667,
+                "isDownbeat": false,
+                "rmsEnergy": 0.67,
+                "isDropPeak": false
+              },
+              {
+                "frame": 400,
+                "timeMs": 6667,
+                "timeUs": 6666667,
+                "isDownbeat": true,
+                "rmsEnergy": 0.96,
+                "isDropPeak": true
+              },
+              {
+                "frame": 433,
+                "timeMs": 7222,
+                "timeUs": 7216667,
+                "isDownbeat": false,
+                "rmsEnergy": 0.67,
+                "isDropPeak": false
+              },
+              {
+                "frame": 467,
+                "timeMs": 7778,
+                "timeUs": 7783333,
+                "isDownbeat": false,
+                "rmsEnergy": 0.76,
+                "isDropPeak": false
+              },
+              {
+                "frame": 500,
+                "timeMs": 8333,
+                "timeUs": 8333333,
+                "isDownbeat": false,
+                "rmsEnergy": 0.459,
+                "isDropPeak": false
+              },
+              {
+                "frame": 533,
+                "timeMs": 8889,
+                "timeUs": 8883333,
+                "isDownbeat": true,
+                "rmsEnergy": 0.379,
+                "isDropPeak": false
+              },
+              {
+                "frame": 567,
+                "timeMs": 9444,
+                "timeUs": 9450000,
+                "isDownbeat": false,
+                "rmsEnergy": 0.13,
+                "isDropPeak": false
+              },
+              {
+                "frame": 600,
+                "timeMs": 10000,
+                "timeUs": 10000000,
+                "isDownbeat": false,
+                "rmsEnergy": 0.22,
+                "isDropPeak": false
+              }
+            ]
+          },
+          "blueprintJson": {
+            "schemaVersion": "3.0.0",
+            "projectId": "84B5EE40-E69B-476B-9C2C-49F9A06CAE2A",
+            "versionNumber": 1,
+            "title": "Calibre 09 Promo",
+            "editStyle": "cinematic_3d",
+            "aspectRatio": "16:9",
+            "comboPreset": "cinematic_3d_hook",
+            "lutPresetId": "lut_moody_cinema",
+            "encodeSettings": {
+              "container": "mp4",
+              "codec": "h264",
+              "crf": 17,
+              "pixelFormat": "yuv420p",
+              "faststart": true,
+              "audioCodec": "aac",
+              "audioBitrateKbps": 320,
+              "loudnessLufs": -14,
+              "sidechainDucking": true
+            },
+            "canvas": {
+              "width": 1920,
+              "height": 1080,
+              "fps": 60,
+              "durationMs": 10000,
+              "bgColorHexARGB": "#ff0b0d11"
+            },
+            "audioBeatGrid": {
+              "bpm": 108,
+              "beats": [
+                {
+                  "frame": 0,
+                  "timeMs": 0,
+                  "timeUs": 0,
+                  "isDownbeat": true,
+                  "rmsEnergy": 0.32,
+                  "isDropPeak": false
+                },
+                {
+                  "frame": 33,
+                  "timeMs": 556,
+                  "timeUs": 550000,
+                  "isDownbeat": false,
+                  "rmsEnergy": 0.291,
+                  "isDropPeak": false
+                },
+                {
+                  "frame": 67,
+                  "timeMs": 1111,
+                  "timeUs": 1116667,
+                  "isDownbeat": false,
+                  "rmsEnergy": 0.442,
+                  "isDropPeak": false
+                },
+                {
+                  "frame": 100,
+                  "timeMs": 1667,
+                  "timeUs": 1666667,
+                  "isDownbeat": false,
+                  "rmsEnergy": 0.413,
+                  "isDropPeak": false
+                },
+                {
+                  "frame": 133,
+                  "timeMs": 2222,
+                  "timeUs": 2216667,
+                  "isDownbeat": true,
+                  "rmsEnergy": 0.564,
+                  "isDropPeak": false
+                },
+                {
+                  "frame": 167,
+                  "timeMs": 2778,
+                  "timeUs": 2783333,
+                  "isDownbeat": false,
+                  "rmsEnergy": 0.67,
+                  "isDropPeak": false
+                },
+                {
+                  "frame": 200,
+                  "timeMs": 3333,
+                  "timeUs": 3333333,
+                  "isDownbeat": false,
+                  "rmsEnergy": 0.76,
+                  "isDropPeak": false
+                },
+                {
+                  "frame": 233,
+                  "timeMs": 3889,
+                  "timeUs": 3883333,
+                  "isDownbeat": false,
+                  "rmsEnergy": 0.67,
+                  "isDropPeak": false
+                },
+                {
+                  "frame": 267,
+                  "timeMs": 4444,
+                  "timeUs": 4450000,
+                  "isDownbeat": true,
+                  "rmsEnergy": 0.96,
+                  "isDropPeak": true
+                },
+                {
+                  "frame": 300,
+                  "timeMs": 5000,
+                  "timeUs": 5000000,
+                  "isDownbeat": false,
+                  "rmsEnergy": 0.67,
+                  "isDropPeak": false
+                },
+                {
+                  "frame": 333,
+                  "timeMs": 5556,
+                  "timeUs": 5550000,
+                  "isDownbeat": false,
+                  "rmsEnergy": 0.76,
+                  "isDropPeak": false
+                },
+                {
+                  "frame": 367,
+                  "timeMs": 6111,
+                  "timeUs": 6116667,
+                  "isDownbeat": false,
+                  "rmsEnergy": 0.67,
+                  "isDropPeak": false
+                },
+                {
+                  "frame": 400,
+                  "timeMs": 6667,
+                  "timeUs": 6666667,
+                  "isDownbeat": true,
+                  "rmsEnergy": 0.96,
+                  "isDropPeak": true
+                },
+                {
+                  "frame": 433,
+                  "timeMs": 7222,
+                  "timeUs": 7216667,
+                  "isDownbeat": false,
+                  "rmsEnergy": 0.67,
+                  "isDropPeak": false
+                },
+                {
+                  "frame": 467,
+                  "timeMs": 7778,
+                  "timeUs": 7783333,
+                  "isDownbeat": false,
+                  "rmsEnergy": 0.76,
+                  "isDropPeak": false
+                },
+                {
+                  "frame": 500,
+                  "timeMs": 8333,
+                  "timeUs": 8333333,
+                  "isDownbeat": false,
+                  "rmsEnergy": 0.459,
+                  "isDropPeak": false
+                },
+                {
+                  "frame": 533,
+                  "timeMs": 8889,
+                  "timeUs": 8883333,
+                  "isDownbeat": true,
+                  "rmsEnergy": 0.379,
+                  "isDropPeak": false
+                },
+                {
+                  "frame": 567,
+                  "timeMs": 9444,
+                  "timeUs": 9450000,
+                  "isDownbeat": false,
+                  "rmsEnergy": 0.13,
+                  "isDropPeak": false
+                },
+                {
+                  "frame": 600,
+                  "timeMs": 10000,
+                  "timeUs": 10000000,
+                  "isDownbeat": false,
+                  "rmsEnergy": 0.22,
+                  "isDropPeak": false
+                }
+              ]
+            },
+            "mediaRegistry": [
+              {
+                "assetId": "asset_watch_01",
+                "type": "video",
+                "uri": "/src/assets/images/clip_product_watch_1798542007154.jpg",
+                "s3Key": "raw/demo/calibre_09/chronograph_macro.mp4",
+                "filename": "chronograph_macro.mp4",
+                "durationMs": 10000,
+                "width": 1920,
+                "height": 1080,
+                "fps": 60
+              },
+              {
+                "assetId": "asset_skyline_02",
+                "type": "image",
+                "uri": "/src/assets/images/clip_rooftop_skyline_1798542005455.jpg",
+                "s3Key": "raw/demo/calibre_09/twilight_skyline_plate.jpg",
+                "filename": "twilight_skyline_plate.jpg",
+                "durationMs": 6000,
+                "width": 1920,
+                "height": 1080
+              }
+            ],
+            "brollAnd3DTriggers": [
+              {
+                "triggerId": "trig_3d_drop",
+                "timeStartMs": 4444,
+                "timeEndMs": 6844,
+                "kind": "metallic_extruded_title",
+                "prompt": "Transparent RGBA 3D title \"CALIBRE 09\" behind foreground subject with 180deg shutter motion blur",
+                "cameraPreset": "drop_punch_z"
+              }
+            ],
+            "camera3DRig": {
+              "enabled": true,
+              "lensMm": 50,
+              "sensorWidthMm": 36,
+              "sensorFit": "HORIZONTAL",
+              "shutterAngleDeg": 180,
+              "shutterPhaseDeg": -90,
+              "nullRigKeyframes": {
+                "masterPosition": [
+                  {
+                    "timeMs": 0,
+                    "value": [
+                      960,
+                      540,
+                      0
+                    ],
+                    "interpolation": "linear"
+                  },
+                  {
+                    "timeMs": 4444,
+                    "value": [
+                      960,
+                      540,
+                      -160
+                    ],
+                    "interpolation": "bezier",
+                    "bezier": [
+                      0,
+                      0,
+                      0.2,
+                      1
+                    ]
+                  },
+                  {
+                    "timeMs": 4944,
+                    "value": [
+                      960,
+                      540,
+                      -20
+                    ],
+                    "interpolation": "bezier",
+                    "bezier": [
+                      0.32,
+                      0.94,
+                      0.6,
+                      1
+                    ]
+                  }
+                ],
+                "tiltXDeg": [
+                  {
+                    "timeMs": 0,
+                    "value": 0,
+                    "interpolation": "linear"
+                  },
+                  {
+                    "timeMs": 4444,
+                    "value": -3.5,
+                    "interpolation": "bezier",
+                    "bezier": [
+                      0,
+                      0,
+                      0.2,
+                      1
+                    ]
+                  },
+                  {
+                    "timeMs": 4894,
+                    "value": 0,
+                    "interpolation": "linear"
+                  }
+                ]
+              }
+            },
+            "tracks": [
+              {
+                "trackId": "track_video_bg",
+                "type": "video",
+                "zIndex": 0,
+                "clips": [
+                  {
+                    "clipId": "clip_bg_1",
+                    "label": "chronograph_macro",
+                    "assetId": "asset_watch_01",
+                    "timelineStartMs": 0,
+                    "timelineEndMs": 2222,
+                    "sourceInMs": 0,
+                    "sourceOutMs": 2222,
+                    "speedRamp": {
+                      "mode": "constant",
+                      "constantSpeed": 1,
+                      "opticalFlow": false
+                    },
+                    "transform": {
+                      "location": [
+                        960,
+                        540,
+                        0
+                      ],
+                      "scale": [
+                        {
+                          "timeMs": 0,
+                          "value": [
+                            1,
+                            1
+                          ],
+                          "interpolation": "linear"
+                        },
+                        {
+                          "timeMs": 2222,
+                          "value": [
+                            1.12,
+                            1.12
+                          ],
+                          "interpolation": "bezier",
+                          "bezier": [
+                            0.42,
+                            0,
+                            0.58,
+                            1
+                          ]
+                        }
+                      ],
+                      "rotationDeg": 0,
+                      "opacity": 1
+                    },
+                    "effects": [
+                      {
+                        "type": "color_grade_lut",
+                        "params": {
+                          "lutId": "lut_moody_cinema"
+                        }
+                      },
+                      {
+                        "type": "film_grain",
+                        "params": {
+                          "amount": 0.06
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "clipId": "clip_bg_2",
+                    "label": "twilight_skyline_plate",
+                    "assetId": "asset_skyline_02",
+                    "timelineStartMs": 2222,
+                    "timelineEndMs": 4444,
+                    "sourceInMs": 0,
+                    "sourceOutMs": 2222,
+                    "transitionIn": {
+                      "engine": "gl_transition",
+                      "name": "WhipPan",
+                      "durationMs": 280
+                    },
+                    "speedRamp": {
+                      "mode": "constant",
+                      "constantSpeed": 1,
+                      "opticalFlow": false
+                    },
+                    "transform": {
+                      "location": [
+                        960,
+                        540,
+                        0
+                      ],
+                      "scale": [
+                        {
+                          "timeMs": 2222,
+                          "value": [
+                            1,
+                            1
+                          ],
+                          "interpolation": "linear"
+                        },
+                        {
+                          "timeMs": 4444,
+                          "value": [
+                            1.12,
+                            1.12
+                          ],
+                          "interpolation": "bezier",
+                          "bezier": [
+                            0.42,
+                            0,
+                            0.58,
+                            1
+                          ]
+                        }
+                      ],
+                      "rotationDeg": 0,
+                      "opacity": 1
+                    },
+                    "effects": [
+                      {
+                        "type": "color_grade_lut",
+                        "params": {
+                          "lutId": "lut_moody_cinema"
+                        }
+                      },
+                      {
+                        "type": "film_grain",
+                        "params": {
+                          "amount": 0.06
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "clipId": "clip_bg_3",
+                    "label": "chronograph_macro",
+                    "assetId": "asset_watch_01",
+                    "timelineStartMs": 4444,
+                    "timelineEndMs": 6667,
+                    "sourceInMs": 0,
+                    "sourceOutMs": 2223,
+                    "transitionIn": {
+                      "engine": "gl_transition",
+                      "name": "CrossZoom",
+                      "durationMs": 300
+                    },
+                    "speedRamp": {
+                      "mode": "curve",
+                      "opticalFlow": true,
+                      "curvePoints": [
+                        {
+                          "sourceProgress": 0,
+                          "speedMultiplier": 2.4
+                        },
+                        {
+                          "sourceProgress": 0.38,
+                          "speedMultiplier": 0.42
+                        },
+                        {
+                          "sourceProgress": 1,
+                          "speedMultiplier": 1
+                        }
+                      ]
+                    },
+                    "transform": {
+                      "location": [
+                        960,
+                        540,
+                        0
+                      ],
+                      "scale": [
+                        {
+                          "timeMs": 4444,
+                          "value": [
+                            1.34,
+                            1.34
+                          ],
+                          "interpolation": "bezier",
+                          "bezier": [
+                            0,
+                            0,
+                            0.2,
+                            1
+                          ]
+                        },
+                        {
+                          "timeMs": 4784,
+                          "value": [
+                            1.04,
+                            1.04
+                          ],
+                          "interpolation": "bezier",
+                          "bezier": [
+                            0.32,
+                            0.94,
+                            0.6,
+                            1
+                          ]
+                        },
+                        {
+                          "timeMs": 6667,
+                          "value": [
+                            1.1,
+                            1.1
+                          ],
+                          "interpolation": "linear"
+                        }
+                      ],
+                      "rotationDeg": [
+                        {
+                          "timeMs": 4444,
+                          "value": -1.8,
+                          "interpolation": "bezier",
+                          "bezier": [
+                            0,
+                            0,
+                            0.2,
+                            1
+                          ]
+                        },
+                        {
+                          "timeMs": 4704,
+                          "value": 0,
+                          "interpolation": "linear"
+                        }
+                      ],
+                      "opacity": 1
+                    },
+                    "effects": [
+                      {
+                        "type": "motion_blur",
+                        "params": {
+                          "strength": 0.9
+                        }
+                      },
+                      {
+                        "type": "exposure_flash",
+                        "params": {
+                          "exposure": [
+                            {
+                              "timeMs": 4444,
+                              "value": 0.92,
+                              "interpolation": "bezier",
+                              "bezier": [
+                                0,
+                                0,
+                                0.2,
+                                1
+                              ]
+                            },
+                            {
+                              "timeMs": 4764,
+                              "value": 0,
+                              "interpolation": "linear"
+                            }
+                          ]
+                        }
+                      },
+                      {
+                        "type": "camera_shake",
+                        "params": {
+                          "magnitude": 6,
+                          "freqHz": 14
+                        }
+                      },
+                      {
+                        "type": "rgb_split",
+                        "params": {
+                          "offsetPx": 6
+                        }
+                      },
+                      {
+                        "type": "color_grade_lut",
+                        "params": {
+                          "lutId": "lut_moody_cinema"
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "clipId": "clip_bg_4",
+                    "label": "twilight_skyline_plate",
+                    "assetId": "asset_skyline_02",
+                    "timelineStartMs": 6667,
+                    "timelineEndMs": 8889,
+                    "sourceInMs": 0,
+                    "sourceOutMs": 2222,
+                    "transitionIn": {
+                      "engine": "custom_glsl",
+                      "name": "shake_cut",
+                      "durationMs": 240
+                    },
+                    "speedRamp": {
+                      "mode": "curve",
+                      "opticalFlow": true,
+                      "curvePoints": [
+                        {
+                          "sourceProgress": 0,
+                          "speedMultiplier": 2.4
+                        },
+                        {
+                          "sourceProgress": 0.38,
+                          "speedMultiplier": 0.42
+                        },
+                        {
+                          "sourceProgress": 1,
+                          "speedMultiplier": 1
+                        }
+                      ]
+                    },
+                    "transform": {
+                      "location": [
+                        960,
+                        540,
+                        0
+                      ],
+                      "scale": [
+                        {
+                          "timeMs": 6667,
+                          "value": [
+                            1,
+                            1
+                          ],
+                          "interpolation": "linear"
+                        },
+                        {
+                          "timeMs": 8889,
+                          "value": [
+                            1.12,
+                            1.12
+                          ],
+                          "interpolation": "bezier",
+                          "bezier": [
+                            0.42,
+                            0,
+                            0.58,
+                            1
+                          ]
+                        }
+                      ],
+                      "rotationDeg": [
+                        {
+                          "timeMs": 6667,
+                          "value": 1.8,
+                          "interpolation": "bezier",
+                          "bezier": [
+                            0,
+                            0,
+                            0.2,
+                            1
+                          ]
+                        },
+                        {
+                          "timeMs": 6927,
+                          "value": 0,
+                          "interpolation": "linear"
+                        }
+                      ],
+                      "opacity": 1
+                    },
+                    "effects": [
+                      {
+                        "type": "color_grade_lut",
+                        "params": {
+                          "lutId": "lut_moody_cinema"
+                        }
+                      },
+                      {
+                        "type": "film_grain",
+                        "params": {
+                          "amount": 0.06
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "clipId": "clip_bg_5",
+                    "label": "chronograph_macro",
+                    "assetId": "asset_watch_01",
+                    "timelineStartMs": 8889,
+                    "timelineEndMs": 10000,
+                    "sourceInMs": 0,
+                    "sourceOutMs": 1111,
+                    "transitionIn": {
+                      "engine": "gl_transition",
+                      "name": "GlitchBands",
+                      "durationMs": 220
+                    },
+                    "speedRamp": {
+                      "mode": "curve",
+                      "opticalFlow": true,
+                      "curvePoints": [
+                        {
+                          "sourceProgress": 0,
+                          "speedMultiplier": 2.4
+                        },
+                        {
+                          "sourceProgress": 0.38,
+                          "speedMultiplier": 0.42
+                        },
+                        {
+                          "sourceProgress": 1,
+                          "speedMultiplier": 1
+                        }
+                      ]
+                    },
+                    "transform": {
+                      "location": [
+                        960,
+                        540,
+                        0
+                      ],
+                      "scale": [
+                        {
+                          "timeMs": 8889,
+                          "value": [
+                            1,
+                            1
+                          ],
+                          "interpolation": "linear"
+                        },
+                        {
+                          "timeMs": 10000,
+                          "value": [
+                            1.12,
+                            1.12
+                          ],
+                          "interpolation": "bezier",
+                          "bezier": [
+                            0.42,
+                            0,
+                            0.58,
+                            1
+                          ]
+                        }
+                      ],
+                      "rotationDeg": [
+                        {
+                          "timeMs": 8889,
+                          "value": -1.8,
+                          "interpolation": "bezier",
+                          "bezier": [
+                            0,
+                            0,
+                            0.2,
+                            1
+                          ]
+                        },
+                        {
+                          "timeMs": 9149,
+                          "value": 0,
+                          "interpolation": "linear"
+                        }
+                      ],
+                      "opacity": 1
+                    },
+                    "effects": [
+                      {
+                        "type": "color_grade_lut",
+                        "params": {
+                          "lutId": "lut_moody_cinema"
+                        }
+                      },
+                      {
+                        "type": "film_grain",
+                        "params": {
+                          "amount": 0.06
+                        }
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "trackId": "track_text_hero",
+                "type": "text",
+                "zIndex": 1,
+                "clips": [
+                  {
+                    "clipId": "clip_txt_drop",
+                    "label": "Hero Drop Title",
+                    "timelineStartMs": 4444,
+                    "timelineEndMs": 6844,
+                    "text": {
+                      "content": "CALIBRE 09",
+                      "fontName": "PlusJakartaSans-ExtraBold.ttf",
+                      "fontSize": 112,
+                      "colorHexARGB": "#fff8fafc",
+                      "align": "center",
+                      "wrapWidth": 1651,
+                      "strokeColorHexARGB": "#ff0b0d11",
+                      "strokeSizePx": 4,
+                      "shadowColorHexARGB": "#cc000000",
+                      "shadowSizePx": 22
+                    },
+                    "transform": {
+                      "location": [
+                        960,
+                        367,
+                        0
+                      ],
+                      "scale": [
+                        {
+                          "timeMs": 4444,
+                          "value": [
+                            0.76,
+                            0.76
+                          ],
+                          "interpolation": "bezier",
+                          "bezier": [
+                            0,
+                            0,
+                            0.2,
+                            1
+                          ]
+                        },
+                        {
+                          "timeMs": 4704,
+                          "value": [
+                            1,
+                            1
+                          ],
+                          "interpolation": "bezier",
+                          "bezier": [
+                            0.32,
+                            0.94,
+                            0.6,
+                            1
+                          ]
+                        }
+                      ],
+                      "rotationDeg": 0,
+                      "opacity": [
+                        {
+                          "timeMs": 4444,
+                          "value": 0,
+                          "interpolation": "linear"
+                        },
+                        {
+                          "timeMs": 4564,
+                          "value": 1,
+                          "interpolation": "linear"
+                        },
+                        {
+                          "timeMs": 6624,
+                          "value": 1,
+                          "interpolation": "linear"
+                        },
+                        {
+                          "timeMs": 6844,
+                          "value": 0,
+                          "interpolation": "linear"
+                        }
+                      ]
+                    },
+                    "effects": [
+                      {
+                        "type": "neon_bloom",
+                        "params": {
+                          "intensity": 0.65,
+                          "threshold": 0.72
+                        }
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "trackId": "track_video_fg_cutout",
+                "type": "video",
+                "zIndex": 2,
+                "clips": [
+                  {
+                    "clipId": "clip_fg_subject",
+                    "label": "FG Subject Depth Mask",
+                    "assetId": "asset_watch_01",
+                    "timelineStartMs": 4444,
+                    "timelineEndMs": 6844,
+                    "sourceInMs": 0,
+                    "sourceOutMs": 2400,
+                    "depthMasking": {
+                      "enabled": true,
+                      "mode": "subject_depth",
+                      "featherPx": 2.5,
+                      "textBehindSubjectGroupId": "grp_hero_drop"
+                    },
+                    "transform": {
+                      "location": [
+                        960,
+                        540,
+                        0
+                      ],
+                      "scale": [
+                        1.04,
+                        1.04
+                      ],
+                      "rotationDeg": 0,
+                      "opacity": 1
+                    }
+                  }
+                ]
+              },
+              {
+                "trackId": "track_audio_bgm",
+                "type": "audio",
+                "zIndex": 10,
+                "clips": [
+                  {
+                    "clipId": "clip_audio_main",
+                    "label": "Master Music Bed",
+                    "timelineStartMs": 0,
+                    "timelineEndMs": 10000,
+                    "sourceInMs": 0,
+                    "sourceOutMs": 10000,
+                    "audio": {
+                      "volumeKeyframes": [
+                        {
+                          "timeMs": 0,
+                          "value": 0.85,
+                          "interpolation": "linear"
+                        },
+                        {
+                          "timeMs": 4444,
+                          "value": 1,
+                          "interpolation": "linear"
+                        },
+                        {
+                          "timeMs": 9000,
+                          "value": 1,
+                          "interpolation": "linear"
+                        },
+                        {
+                          "timeMs": 10000,
+                          "value": 0,
+                          "interpolation": "linear"
+                        }
+                      ],
+                      "fadeInMs": 300,
+                      "fadeOutMs": 1000,
+                      "duckUnderTrackIds": []
+                    }
+                  }
+                ]
+              },
+              {
+                "trackId": "track_sfx_hits",
+                "type": "sfx",
+                "zIndex": 11,
+                "clips": [
+                  {
+                    "clipId": "clip_sfx_drop",
+                    "label": "Synthesized Sub Bass Drop",
+                    "timelineStartMs": 4364,
+                    "timelineEndMs": 5844,
+                    "sourceInMs": 0,
+                    "sourceOutMs": 1480,
+                    "audio": {
+                      "volumeKeyframes": [
+                        {
+                          "timeMs": 4364,
+                          "value": 1.1,
+                          "interpolation": "linear"
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          "qaScore": 94,
+          "qaReport": {
+            "pass": true,
+            "overallScore": 94,
+            "reviewer1Approved": true,
+            "reviewer2Approved": true,
+            "earlyExitTriggered": true,
+            "defects": []
+          },
+          "changeSummary": "Native 1080p60 MP4 · Cinematic 3D Hook + Moody Cinema LUT.",
+          "createdAt": "2026-12-31T07:20:46.894Z"
+        }
+      ],
+      "agencyLogs": []
+    }
+  ],
+  "jobs": [
+    {
+      "id": "B451D2FD-C437-4D3D-8651-6FD63A1A610C",
+      "projectId": "D042B10A-75BC-49F8-BD85-8F7CEB92E863",
+      "projectTitle": "Midnight Tunnel Drift",
+      "irVersionNumber": 2,
+      "status": "completed",
+      "timeBudgetSec": 1200,
+      "currentStage": "STAGE_7_COMPLETE",
+      "progressPct": 100,
+      "runnerType": "github_actions",
+      "qaScore": 96,
+      "qaReport": {
+        "pass": true,
+        "overallScore": 96,
+        "reviewer1Approved": true,
+        "reviewer2Approved": true,
+        "earlyExitTriggered": true,
+        "defects": []
+      },
+      "agencyLogs": [
+        {
+          "id": "BDFEB5EE-9AF0-4577-B62E-612DAE736B28",
+          "projectId": "D042B10A-75BC-49F8-BD85-8F7CEB92E863",
+          "passNumber": 1,
+          "checkpoint": "pre_render",
+          "agentRole": "leader_1_creative",
+          "agentLabel": "Leader 1 · Creative Director",
+          "modelUsed": "gemini-2.5-flash",
+          "verdict": "plan",
+          "score": 94,
+          "summary": "Hook opens with tunnel headlight sweep; 128 BPM beat drop hits VELOCITY text behind car silhouette.",
+          "fixTickets": [],
+          "createdAt": "2026-12-31T07:20:46.894Z"
+        },
+        {
+          "id": "8C4474A6-8428-4020-BECF-EC423B7C0198",
+          "projectId": "D042B10A-75BC-49F8-BD85-8F7CEB92E863",
+          "passNumber": 1,
+          "checkpoint": "pre_render",
+          "agentRole": "leader_2_technical",
+          "agentLabel": "Leader 2 · Technical VFX & Audio",
+          "modelUsed": "gemini-2.0-flash",
+          "verdict": "plan",
+          "score": 95,
+          "summary": "Assigned Phonk Dark Edit combo, Phonk Dark Teal .cube LUT, WhipPan/CrossZoom gl-transitions, CRF 17, -14 LUFS.",
+          "fixTickets": [],
+          "createdAt": "2026-12-31T07:20:46.894Z"
+        },
+        {
+          "id": "F7A9451D-3AF9-4EDA-B47C-385F81E53E59",
+          "projectId": "D042B10A-75BC-49F8-BD85-8F7CEB92E863",
+          "passNumber": 1,
+          "checkpoint": "mid_render_proxy_480p",
+          "agentRole": "reviewer_1_strict",
+          "agentLabel": "Reviewer 1 · Strict QA (480p Proxy)",
+          "modelUsed": "gemini-2.5-flash",
+          "verdict": "ticket",
+          "score": 84,
+          "summary": "480p proxy frame #225 shows hero caption slightly low near roofline; shift Y to 0.34.",
+          "fixTickets": [
+            "Lift VELOCITY drop title Y anchor to 0.34 normalized so car headlights remain unobstructed."
+          ],
+          "createdAt": "2026-12-31T07:20:46.894Z"
+        },
+        {
+          "id": "3A6DFBAC-A022-4175-8543-D674CC3B0D3E",
+          "projectId": "D042B10A-75BC-49F8-BD85-8F7CEB92E863",
+          "passNumber": 2,
+          "checkpoint": "mid_render_proxy_480p",
+          "agentRole": "reviewer_1_strict",
+          "agentLabel": "Reviewer 1 · Strict QA (480p Proxy)",
+          "modelUsed": "gemini-2.5-flash",
+          "verdict": "approved",
+          "score": 96,
+          "summary": "Caption clearance fixed on 480p proxy sheet. Beat cuts feel tight and punchy — approved.",
+          "fixTickets": [],
+          "createdAt": "2026-12-31T08:08:46.893Z"
+        },
+        {
+          "id": "81C9B357-97D0-47BC-A479-0572B2896797",
+          "projectId": "D042B10A-75BC-49F8-BD85-8F7CEB92E863",
+          "passNumber": 2,
+          "checkpoint": "post_render_vision",
+          "agentRole": "reviewer_2_strict",
+          "agentLabel": "Reviewer 2 · Strict QA (Final Vision)",
+          "modelUsed": "gemini-2.0-flash",
+          "verdict": "approved",
+          "score": 96,
+          "summary": "Native 1080p60 H.264 CRF 17, 320kbps AAC at -14 LUFS verified with zero clipping — early exit approved.",
+          "fixTickets": [],
+          "createdAt": "2026-12-31T08:08:46.893Z"
+        }
+      ],
+      "directorEngine": "VeloxCut Agency (gemini-2.5-flash parallel)",
+      "proxyReady": true,
+      "startedAt": "2026-12-31T07:20:46.894Z",
+      "completedAt": "2026-12-31T08:08:46.893Z",
+      "createdAt": "2026-12-31T07:20:46.894Z",
+      "checkpoints": [
+        {
+          "id": "52B07CE8-C2AB-4337-91F3-E1D5674E4688",
+          "jobId": "B451D2FD-C437-4D3D-8651-6FD63A1A610C",
+          "stage": "STAGE_1_PREFLIGHT",
+          "qaPassNumber": 0,
+          "completedStages": [
+            "STAGE_1_PREFLIGHT"
+          ],
+          "artifactUrls": {},
+          "budgetConsumedSec": 6,
+          "message": "Upfront Pre-Flight Asset Inspection cleared (2 videos + BGM + built-in SFX).",
+          "createdAt": "2026-12-31T07:20:46.894Z"
+        },
+        {
+          "id": "3916D45C-BBBB-4709-AD86-E6648488B1EA",
+          "jobId": "B451D2FD-C437-4D3D-8651-6FD63A1A610C",
+          "stage": "STAGE_2_AGENCY_LEADERS",
+          "qaPassNumber": 0,
+          "completedStages": [
+            "STAGE_1_PREFLIGHT",
+            "STAGE_2_AGENCY_LEADERS"
+          ],
+          "artifactUrls": {},
+          "budgetConsumedSec": 19,
+          "message": "Leader 1 & Leader 2 generated v3.0.0 native MP4 blueprint in parallel.",
+          "createdAt": "2026-12-31T07:20:46.894Z"
+        },
+        {
+          "id": "1FD91B34-8045-4D78-8A75-AE25CFC74E55",
+          "jobId": "B451D2FD-C437-4D3D-8651-6FD63A1A610C",
+          "stage": "STAGE_3_QA_PRE_RENDER",
+          "qaPassNumber": 1,
+          "completedStages": [
+            "STAGE_1_PREFLIGHT",
+            "STAGE_2_AGENCY_LEADERS",
+            "STAGE_3_QA_PRE_RENDER"
+          ],
+          "artifactUrls": {},
+          "budgetConsumedSec": 28,
+          "message": "Checkpoint 1 passed: beat alignment, text bounds, and LUT profile verified.",
+          "createdAt": "2026-12-31T07:20:46.894Z"
+        },
+        {
+          "id": "52F1220B-D859-422E-852D-840EC8203AF2",
+          "jobId": "B451D2FD-C437-4D3D-8651-6FD63A1A610C",
+          "stage": "STAGE_4_PROXY_480P_GATE",
+          "qaPassNumber": 2,
+          "completedStages": [
+            "STAGE_1_PREFLIGHT",
+            "STAGE_2_AGENCY_LEADERS",
+            "STAGE_3_QA_PRE_RENDER",
+            "STAGE_4_PROXY_480P_GATE"
+          ],
+          "artifactUrls": {},
+          "budgetConsumedSec": 52,
+          "message": "Checkpoint 2 (480p proxy preview): Reviewer 1 caught caption Y offset, Leader 2 fixed, approved.",
+          "createdAt": "2026-12-31T07:20:46.894Z"
+        },
+        {
+          "id": "9D611C17-4BBB-40B0-A33B-93CEBD2083BF",
+          "jobId": "B451D2FD-C437-4D3D-8651-6FD63A1A610C",
+          "stage": "STAGE_5_NATIVE_1080P60_RENDER",
+          "qaPassNumber": 2,
+          "completedStages": [
+            "STAGE_1_PREFLIGHT",
+            "STAGE_2_AGENCY_LEADERS",
+            "STAGE_3_QA_PRE_RENDER",
+            "STAGE_4_PROXY_480P_GATE",
+            "STAGE_5_NATIVE_1080P60_RENDER"
+          ],
+          "artifactUrls": {},
+          "budgetConsumedSec": 84,
+          "message": "Encoded 1080p 60fps H.264 CRF 17 (+faststart) with 320kbps AAC at -14 LUFS.",
+          "createdAt": "2026-12-31T07:20:46.894Z"
+        },
+        {
+          "id": "DE8DDA08-DAD2-4F9E-B6E7-30393415971B",
+          "jobId": "B451D2FD-C437-4D3D-8651-6FD63A1A610C",
+          "stage": "STAGE_6_QA_POST_RENDER",
+          "qaPassNumber": 2,
+          "completedStages": [
+            "STAGE_1_PREFLIGHT",
+            "STAGE_2_AGENCY_LEADERS",
+            "STAGE_3_QA_PRE_RENDER",
+            "STAGE_4_PROXY_480P_GATE",
+            "STAGE_5_NATIVE_1080P60_RENDER",
+            "STAGE_6_QA_POST_RENDER"
+          ],
+          "artifactUrls": {},
+          "budgetConsumedSec": 96,
+          "message": "Checkpoint 3 (Final Vision QA): both Strict Reviewers approved — early exit triggered.",
+          "createdAt": "2026-12-31T08:08:46.893Z"
+        },
+        {
+          "id": "5C6EA883-1E74-4AD2-A6A6-F1C4ED3CDA9C",
+          "jobId": "B451D2FD-C437-4D3D-8651-6FD63A1A610C",
+          "stage": "STAGE_7_COMPLETE",
+          "qaPassNumber": 2,
+          "completedStages": [
+            "STAGE_1_PREFLIGHT",
+            "STAGE_2_AGENCY_LEADERS",
+            "STAGE_3_QA_PRE_RENDER",
+            "STAGE_4_PROXY_480P_GATE",
+            "STAGE_5_NATIVE_1080P60_RENDER",
+            "STAGE_6_QA_POST_RENDER",
+            "STAGE_7_COMPLETE"
+          ],
+          "artifactUrls": {
+            "mp4Key": "renders/demo/midnight_drift_v2_1080p60.mp4"
+          },
+          "budgetConsumedSec": 98,
+          "message": "Saved final MP4 to private Backblaze B2; raw clips scheduled for 48h auto-cleanup.",
+          "createdAt": "2026-12-31T08:08:46.893Z"
+        }
+      ]
+    }
+  ]
+}

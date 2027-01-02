@@ -1,0 +1,119 @@
+workflows:
+  veloxcut-android-release:
+    name: VeloxCut AI — Signed Android APK Auto-Release
+    max_build_duration: 60
+    instance_type: mac_mini_m2
+    triggering:
+      events:
+        - push
+      branch_patterns:
+        - pattern: main
+          include: true
+          source: true
+    environment:
+      node: 20.11.0
+      java: 17
+      groups:
+        - android_signing   # CM_KEYSTORE, CM_KEYSTORE_PASSWORD, CM_KEY_ALIAS, CM_KEY_PASSWORD
+        - github_release    # GITHUB_TOKEN
+    scripts:
+      - name: Install dependencies & build Vite web bundle
+        script: |
+          npm ci
+          npm run build
+      - name: Initialize & sync Capacitor Android project (with 32-bit/64-bit, Share Target & Deep Link)
+        script: |
+          if [ ! -d "android" ]; then
+            npx cap add android
+          fi
+          npx cap sync android
+          node -e '
+            const fs = require("fs");
+            const manifestPath = "android/app/src/main/AndroidManifest.xml";
+            if (fs.existsSync(manifestPath)) {
+              let xml = fs.readFileSync(manifestPath, "utf8");
+              const perms = [
+                "android.permission.INTERNET",
+                "android.permission.CAMERA",
+                "android.permission.RECORD_AUDIO",
+                "android.permission.READ_MEDIA_VIDEO",
+                "android.permission.READ_MEDIA_IMAGES",
+                "android.permission.READ_MEDIA_AUDIO",
+                "android.permission.READ_EXTERNAL_STORAGE",
+                "android.permission.REQUEST_INSTALL_PACKAGES"
+              ];
+              for (const p of perms) {
+                if (!xml.includes(p)) {
+                  xml = xml.replace("<application", `    <uses-permission android:name="${p}" />\n    <application`);
+                }
+              }
+              const intentBlock = `
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="video/*" />
+                <data android:mimeType="image/*" />
+                <data android:mimeType="audio/*" />
+                <data android:mimeType="*/*" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.SEND_MULTIPLE" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="video/*" />
+                <data android:mimeType="image/*" />
+                <data android:mimeType="audio/*" />
+                <data android:mimeType="*/*" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="veloxcut" android:host="project" />
+            </intent-filter>`;
+              if (!xml.includes("android.intent.action.SEND_MULTIPLE")) {
+                xml = xml.replace("</activity>", `${intentBlock}\n        </activity>`);
+              }
+              fs.writeFileSync(manifestPath, xml);
+            }
+            const gradlePath = "android/app/build.gradle";
+            if (fs.existsSync(gradlePath)) {
+              let gradle = fs.readFileSync(gradlePath, "utf8");
+              if (!gradle.includes("armeabi-v7a")) {
+                gradle = gradle.replace(/defaultConfig\s*\{/, "defaultConfig {\n        ndk { abiFilters \"armeabi-v7a\", \"arm64-v8a\" }");
+                fs.writeFileSync(gradlePath, gradle);
+              }
+            }
+          '
+      - name: Decode Android signing keystore (if configured)
+        script: |
+          if [ -n "$CM_KEYSTORE" ]; then
+            echo "$CM_KEYSTORE" | base64 --decode > android/app/veloxcut-release.keystore
+          else
+            echo "CM_KEYSTORE not set — building unsigned/debug release fallback."
+          fi
+      - name: Build Signed Release APK (32-bit armeabi-v7a & 64-bit arm64-v8a compatible)
+        script: |
+          cd android
+          if [ -f "app/veloxcut-release.keystore" ]; then
+            ./gradlew assembleRelease \
+              -Pandroid.injected.signing.store.file=veloxcut-release.keystore \
+              -Pandroid.injected.signing.store.password="$CM_KEYSTORE_PASSWORD" \
+              -Pandroid.injected.signing.key.alias="$CM_KEY_ALIAS" \
+              -Pandroid.injected.signing.key.password="$CM_KEY_PASSWORD"
+          else
+            ./gradlew assembleRelease
+          fi
+      - name: Publish Signed APK to GitHub Releases (triggers In-App Auto-Update)
+        script: |
+          if [ -z "$GITHUB_TOKEN" ]; then
+            echo "GITHUB_TOKEN not configured — skipping GitHub release upload."
+            exit 0
+          fi
+          APP_VERSION=$(node -p "require('./package.json').version")
+          TAG="v${APP_VERSION}-build.${BUILD_NUMBER:-1}"
+          APK_PATH=$(ls android/app/build/outputs/apk/release/*.apk | head -n 1)
+          gh release create "$TAG" "$APK_PATH#VeloxCut-AI-${TAG}.apk" \
+            --title "VeloxCut AI ${TAG}" \
+            --notes "Automated Codemagic signed Android release (32-bit & 64-bit compatible, Share Target & Project QR enabled)."
+    artifacts:
+      - android/app/build/outputs/apk/release/*.apk
