@@ -192,6 +192,9 @@ export interface VideoClip {
   animationIn?: string;
   animationOut?: string;
   animationCombo?: string;
+  animInDurationSec?: number;
+  animOutDurationSec?: number;
+  animComboDurationSec?: number;
   transform: {
     x: number;
     y: number;
@@ -285,6 +288,7 @@ export interface TextOverlay {
   animOutDurationSec?: number;
   animLoopDurationSec?: number;
   textPresetKind?: "2d" | "3d" | "caption";
+  layerKind?: "text" | "caption" | "sticker";
   depth3D?: number;
   perspectiveTiltX?: number;
   perspectiveTiltY?: number;
@@ -391,6 +395,7 @@ export interface TimelineMarker {
   timeSec: number;
   label: string;
   color: string;
+  kind?: "beat" | "chapter";
 }
 
 export interface ProjectSnapshotRecord {

@@ -35,6 +35,7 @@ import {
   ingestZipBufferToLiveCatalog,
   isValidDevSessionToken,
   loadLiveAssetCatalog,
+  loadVaultPackagesHistory,
   preAnalyzeAssetSource,
   setRuntimeDevGeminiKey,
   verifyDevAdminPassword,
@@ -410,6 +411,7 @@ async function startServer() {
       devKeyConfigured: getDevAuthStatus().devKeyConfigured,
       raceModels: [...DEV_FREE_TIER_RACE_MODELS],
       assets: catalog.assets.map(({ payload: _p, ...meta }) => meta),
+      packages: loadVaultPackagesHistory(),
     });
   });
 
@@ -489,6 +491,7 @@ async function startServer() {
           zipBuffer: buf,
           sourceName: parsed.data.filename,
           sourceUrl: parsed.data.sourceUrl,
+          sourceType: "zip",
         });
         res.json(summary);
       } catch (err) {

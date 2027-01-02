@@ -4,9 +4,10 @@
  * Curve (8 presets + draggable SVG graph 0.1x–10x + Add/Delete beat + Reset + quality dropdown),
  * Velocity (quick FX presets).
  */
-import React, { useRef, useState } from "react";
-import { Minus, Plus, RotateCcw } from "lucide-react";
-import type { SpeedCurvePoint, VideoClip } from "../../types/editor";
+import React, { useMemo, useRef, useState } from "react";
+import { Minus, Plus, RotateCcw, Sparkles } from "lucide-react";
+import type { EditorBlueprint, SpeedCurvePoint, VideoClip } from "../../types/editor";
+import { suggestSpeedCurvesForContext } from "../../engine/aiSuggestEngine";
 import {
   addCurveBeatPoint,
   clampCurveSpeed,
@@ -20,17 +21,24 @@ import {
 
 interface SpeedPanelProps {
   clip: VideoClip;
+  blueprint?: EditorBlueprint;
   onUpdateClip: (clipId: string, updater: (c: VideoClip) => VideoClip) => void;
 }
 
-export const SpeedPanel: React.FC<SpeedPanelProps> = ({ clip, onUpdateClip }) => {
+export const SpeedPanel: React.FC<SpeedPanelProps> = ({ clip, blueprint, onUpdateClip }) => {
   const [subTab, setSubTab] = useState<"normal" | "curve" | "velocity">("normal");
+  const [curveCategory, setCurveCategory] = useState<"presets" | "ai">("presets");
   const [keepPitch, setKeepPitch] = useState(true);
   const [smoothSlowMo, setSmoothSlowMo] = useState(false);
   const [smoothQuality, setSmoothQuality] = useState<"faster" | "better">("faster");
   const [selectedPtIdx, setSelectedPtIdx] = useState<number>(1);
   const svgRef = useRef<SVGSVGElement | null>(null);
   const dragIdxRef = useRef<number | null>(null);
+
+  const curveSuggestions = useMemo(
+    () => suggestSpeedCurvesForContext(clip, blueprint),
+    [blueprint, clip],
+  );
 
   const sourceSpan = Math.max(0.2, clip.trimEndSec - clip.trimStartSec);
   const curvePoints: SpeedCurvePoint[] =
@@ -305,19 +313,56 @@ export const SpeedPanel: React.FC<SpeedPanelProps> = ({ clip, onUpdateClip }) =>
             </svg>
           </div>
 
-          {/* 8 Curve Presets */}
+          {/* Horizontal Category Bar: AI Suggest | 8 Curve Presets */}
           <div className="flex gap-1.5 overflow-x-auto no-scrollbar pb-1">
+            <button
+              type="button"
+              data-testid="speed-curve-ai-suggest-tab"
+              onClick={() => setCurveCategory((c) => (c === "ai" ? "presets" : "ai"))}
+              className={`shrink-0 px-3 py-1.5 rounded-xl border text-[11px] font-extrabold flex items-center gap-1 cursor-pointer ${
+                curveCategory === "ai"
+                  ? "border-amber-300 bg-amber-400/20 text-amber-100"
+                  : "border-stone-800 bg-[#140e0d] text-amber-200 hover:border-amber-300/60"
+              }`}
+            >
+              <Sparkles className="w-3 h-3 text-amber-300" />
+              AI Suggest
+            </button>
             {SPEED_CURVE_PRESETS.map((preset) => (
               <button
                 key={preset.id}
                 type="button"
-                onClick={() => updateCurvePoints(preset.points)}
+                onClick={() => {
+                  setCurveCategory("presets");
+                  updateCurvePoints(preset.points);
+                }}
                 className="shrink-0 px-3 py-1.5 rounded-xl border border-stone-800 bg-[#050406] hover:border-amber-300/60 text-[11px] font-bold text-stone-200 cursor-pointer"
               >
                 {preset.label}
               </button>
             ))}
           </div>
+
+          {curveCategory === "ai" && (
+            <div data-testid="speed-curve-ai-results" className="grid grid-cols-2 gap-1.5">
+              {curveSuggestions.map(({ item, score, reason }) => (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => updateCurvePoints(item.points)}
+                  className="p-2 rounded-xl border border-amber-300/45 bg-[#140e0d] hover:border-amber-300 text-left cursor-pointer"
+                >
+                  <div className="flex items-center justify-between gap-1">
+                    <span className="text-[11px] font-extrabold text-amber-200 truncate">
+                      {item.label}
+                    </span>
+                    <span className="text-[9px] font-mono text-amber-300">{score}%</span>
+                  </div>
+                  <p className="text-[10px] text-stone-300 mt-0.5 line-clamp-2">{reason}</p>
+                </button>
+              ))}
+            </div>
+          )}
 
           {/* Smooth Slow-Mo Quality Dropdown */}
           <div className="flex items-center justify-between px-3 py-2 rounded-xl border border-stone-800 bg-[#050406] text-[11px]">

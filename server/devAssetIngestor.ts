@@ -17,6 +17,10 @@ import {
   isHtmlPayload,
   safeParseOrRecoverJson,
 } from "../src/engine/safeJsonRecovery";
+import {
+  buildVaultProcessSteps,
+  type VaultPackageEntry,
+} from "../src/engine/vaultIngestQueue";
 import { getB2Status, uploadImmutableAssetToB2 } from "./storageB2";
 
 export const DEV_ASSET_CATEGORIES: readonly SyncableAssetKind[] = [
@@ -69,6 +73,7 @@ interface AdminCredentialFile {
 
 const DATA_DIR = path.resolve(process.cwd(), "server", "data");
 const CATALOG_FILE = path.resolve(DATA_DIR, "live_asset_catalog.json");
+const PACKAGES_FILE = path.resolve(DATA_DIR, "live_asset_packages.json");
 const ADMIN_CRED_FILE = path.resolve(DATA_DIR, "dev_admin_cred.json");
 
 const ALLOWED_DRIVE_HOSTS = new Set([
@@ -518,6 +523,26 @@ export function appendImmutableAssetsToCatalog(
   return updated;
 }
 
+export function loadVaultPackagesHistory(): VaultPackageEntry[] {
+  try {
+    if (fs.existsSync(PACKAGES_FILE)) {
+      const parsed = JSON.parse(fs.readFileSync(PACKAGES_FILE, "utf-8")) as VaultPackageEntry[];
+      if (Array.isArray(parsed)) return parsed;
+    }
+  } catch {
+    // Ignore corrupt cache and start clean
+  }
+  return [];
+}
+
+export function recordVaultPackageEntry(entry: VaultPackageEntry): VaultPackageEntry[] {
+  ensureDataDir();
+  const prev = loadVaultPackagesHistory().filter((p) => p.id !== entry.id);
+  const next = [entry, ...prev].slice(0, 60);
+  fs.writeFileSync(PACKAGES_FILE, JSON.stringify(next, null, 2), "utf-8");
+  return next;
+}
+
 export interface ParsedDriveUrl {
   kind: "file" | "folder";
   id: string;
@@ -753,6 +778,7 @@ export interface IngestAssetsSummary {
   b2UploadedCount: number;
   countsByKind: Partial<Record<SyncableAssetKind, number>>;
   assets: Array<Omit<StoredLiveAsset, "payload">>;
+  packageEntry?: VaultPackageEntry;
   notice?: string;
   warning?: string;
   isDriveFolderRestricted?: boolean;
@@ -783,6 +809,7 @@ export async function ingestZipBufferToLiveCatalog(params: {
   zipBuffer: Buffer;
   sourceName: string;
   sourceUrl?: string;
+  sourceType?: "zip" | "link";
 }): Promise<IngestAssetsSummary> {
   const zip = await JSZip.loadAsync(params.zipBuffer);
   const validEntries: Array<{ path: string; entry: JSZip.JSZipObject }> = [];
@@ -951,9 +978,42 @@ export async function ingestZipBufferToLiveCatalog(params: {
   );
 
   const nextCatalog = appendImmutableAssetsToCatalog(storedItems);
+  const finishedAtIso = new Date().toISOString();
   liveProgressState.status = "completed";
-  liveProgressState.finishedAtIso = new Date().toISOString();
+  liveProgressState.finishedAtIso = finishedAtIso;
   recalcIngestProgressTotals(liveProgressState);
+
+  const sourceType = params.sourceType ?? (params.sourceUrl ? "link" : "zip");
+  const packageEntry: VaultPackageEntry = {
+    id: `pkg_${Date.now()}_${crypto.randomBytes(3).toString("hex")}`,
+    sourceType,
+    filename: params.sourceName,
+    sizeBytes: params.zipBuffer.byteLength,
+    status: storedItems.length > 0 ? "completed" : "warning",
+    addedAtIso: liveProgressState.startedAtIso || finishedAtIso,
+    finishedAtIso,
+    addedCount: storedItems.length,
+    recoveredCount,
+    skippedCount,
+    b2UploadedCount,
+    modelUsed: classification.modelUsed,
+    manifestVersion: nextCatalog.manifestVersion,
+    countsByKind,
+    assetNames: storedItems.slice(0, 30).map((a) => a.name),
+    processSteps: buildVaultProcessSteps({
+      sourceType,
+      filename: params.sourceName,
+      status: storedItems.length > 0 ? "completed" : "warning",
+      addedCount: storedItems.length,
+      recoveredCount,
+      skippedCount,
+      b2UploadedCount,
+      modelUsed: classification.modelUsed,
+      manifestVersion: nextCatalog.manifestVersion,
+      countsByKind,
+    }),
+  };
+  recordVaultPackageEntry(packageEntry);
 
   return {
     ok: true,
@@ -969,6 +1029,7 @@ export async function ingestZipBufferToLiveCatalog(params: {
     b2UploadedCount,
     countsByKind,
     assets: storedItems.map(({ payload: _p, ...rest }) => rest),
+    packageEntry,
   };
 }
 
@@ -1224,6 +1285,7 @@ export async function ingestFromGoogleDriveUrl(driveUrl: string): Promise<Ingest
       zipBuffer: buffer,
       sourceName: `drive_${parsed.id}.zip`,
       sourceUrl: parsed.canonicalUrl,
+      sourceType: "link",
     });
   }
 
@@ -1241,5 +1303,6 @@ export async function ingestFromGoogleDriveUrl(driveUrl: string): Promise<Ingest
     zipBuffer: wrapped,
     sourceName: fileName,
     sourceUrl: parsed.canonicalUrl,
+    sourceType: "link",
   });
 }

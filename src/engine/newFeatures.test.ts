@@ -15,6 +15,15 @@ import {
   createStarterManualBlueprint,
 } from "./handoffConverter";
 import { isAudioFile } from "./mediaProbe";
+import {
+  buildVaultProcessSteps,
+  createQueuedVaultPackage,
+  enqueueVaultPackage,
+  getNextQueuedVaultPackage,
+  sanitizeProcessText,
+  updateVaultPackageInList,
+  type VaultPackageEntry,
+} from "./vaultIngestQueue";
 
 describe("VeloxCut AI — Safe JSON/HTML Recovery", () => {
   it("never throws on raw HTML responses and detects Drive restrictions cleanly", () => {
@@ -145,3 +154,57 @@ describe("VeloxCut AI — Structural Prompt-Driven AI Edit & Audio Discovery", (
     assert.equal(isAudioFile({ name: "photo.jpg", type: "image/jpeg" }), false);
   });
 });
+
+describe("VeloxCut AI — Live Asset Vault Queue & Process Card", () => {
+  it("queues multiple ZIPs sequentially in FIFO order while displaying newest-first", () => {
+    let list: VaultPackageEntry[] = [];
+    const zip1 = createQueuedVaultPackage({ id: "z1", sourceType: "zip", filename: "pack_one.zip", sizeBytes: 4096 });
+    const zip2 = createQueuedVaultPackage({ id: "z2", sourceType: "zip", filename: "pack_two.zip", sizeBytes: 8192 });
+    const zip3 = createQueuedVaultPackage({ id: "z3", sourceType: "zip", filename: "pack_three.zip", sizeBytes: 2048 });
+
+    list = enqueueVaultPackage(list, zip1);
+    assert.equal(getNextQueuedVaultPackage(list)?.id, "z1");
+
+    // Mark zip1 processing, then immediately enqueue zip2 and zip3 while zip1 is running
+    list = updateVaultPackageInList(list, "z1", (p) => ({ ...p, status: "processing" }));
+    list = enqueueVaultPackage(list, zip2);
+    list = enqueueVaultPackage(list, zip3);
+
+    // Next queued must be zip2 (FIFO), while newest item zip3 appears first in display order
+    assert.equal(list[0].id, "z3");
+    assert.equal(getNextQueuedVaultPackage(list)?.id, "z2");
+
+    // Fail zip2 cleanly without stalling zip3
+    list = updateVaultPackageInList(list, "z2", (p) => ({ ...p, status: "error" }));
+    assert.equal(getNextQueuedVaultPackage(list)?.id, "z3");
+  });
+
+  it("generates human-readable AI setup process steps and strips raw GLSL/JSON code", () => {
+    const cleaned = sanitizeProcessText(
+      "Failed parsing ```glsl\nvoid main() { gl_FragColor = vec4(1.0); }\n``` with hash a1b2c3d4e5f60718293a",
+    );
+    assert.equal(cleaned.includes("gl_FragColor"), false);
+    assert.equal(cleaned.includes("void main"), false);
+    assert.equal(cleaned.includes("```"), false);
+
+    const steps = buildVaultProcessSteps({
+      sourceType: "zip",
+      filename: "Phonk_Pack.zip",
+      status: "completed",
+      addedCount: 6,
+      recoveredCount: 1,
+      skippedCount: 0,
+      b2UploadedCount: 6,
+      modelUsed: "gemini-3.5-flash-lite",
+      manifestVersion: 9,
+      countsByKind: { effect: 3, lut: 2, sfx: 1 },
+    });
+
+    assert.equal(steps.length, 4);
+    assert.ok(steps[0].detail.includes("Phonk_Pack.zip"));
+    assert.ok(steps[1].detail.includes("3 Effects"));
+    assert.ok(steps[2].detail.includes("repaired 1"));
+    assert.ok(steps[3].detail.includes("Live Catalog v9"));
+  });
+});
+

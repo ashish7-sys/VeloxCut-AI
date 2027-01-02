@@ -1,7 +1,6 @@
 import React, { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   Activity,
-  ArrowLeft,
   ChevronLeft,
   Copy,
   Crop,
@@ -25,7 +24,6 @@ import {
   Pause,
   Play,
   Plus,
-  QrCode,
   Redo2,
   RotateCcw,
   RotateCw,
@@ -168,6 +166,21 @@ import {
   toBlueprintResolution,
   triggerDeviceDownload,
 } from "../../engine/localVideoExporter";
+import {
+  addOrToggleBeatMark,
+  applyAudioSpanEdit,
+  applyOverlaySpanEdit,
+  applyTextSpanEdit,
+  applyVectorSpanEdit,
+  removeBeatMarkById,
+  reorderVideoTrackClips,
+  splitAdjustmentSpanAtTime,
+  splitAudioClipAtTime,
+  splitEffectSpanAtTime,
+  splitOverlayClipAtTime,
+  splitTextLayerAtTime,
+  splitVectorLayerAtTime,
+} from "../../engine/timelineLayerOps";
 
 type ToolbarMenu = "root" | "edit" | "audio" | "text";
 
@@ -216,6 +229,7 @@ export const ManualEditor: React.FC<ManualEditorProps> = ({
   const [selectedAdjustmentId, setSelectedAdjustmentId] = useState<string | null>(null);
   const [selectedTextId, setSelectedTextId] = useState<string | null>(null);
   const [selectedAudioId, setSelectedAudioId] = useState<string | null>(null);
+  const [selectedVectorId, setSelectedVectorId] = useState<string | null>(null);
 
   const [toolbarMenu, setToolbarMenu] = useState<ToolbarMenu>(
     initialSheet === "audio" ? "audio" : initialSheet === "text" ? "text" : "root",
@@ -237,6 +251,7 @@ export const ManualEditor: React.FC<ManualEditorProps> = ({
   const [stickerOpen, setStickerOpen] = useState(false);
   const [timelinePxPerSec, setTimelinePxPerSec] = useState(64);
   const [exportSettingsOpen, setExportSettingsOpen] = useState(false);
+  const [aiUhdEnabled, setAiUhdEnabled] = useState(false);
   const [commandPaletteOpen, setCommandPaletteOpen] = useState(false);
   const [proColorOpen, setProColorOpen] = useState(false);
   const [audioMixerOpen, setAudioMixerOpen] = useState(false);
@@ -246,37 +261,7 @@ export const ManualEditor: React.FC<ManualEditorProps> = ({
   const [uxPrefs, setUxPrefs] = useState<VeloxUxPrefs>(() => loadUxPrefs());
   const liveTransformRef = useRef<{ clipId: string; snapshot: LiveTransformSnapshot } | null>(null);
 
-  // Floating draggable AI Polish/Suggest FAB (docked in empty side margin, never blocks video!)
-  const [fabPos, setFabPos] = useState<{ x: number; y: number }>(() => {
-    if (typeof window === "undefined") return { x: 326, y: 120 };
-    return { x: Math.max(12, window.innerWidth - 58), y: 120 };
-  });
-  const [fabDragging, setFabDragging] = useState(false);
-  const fabDragRef = useRef<{
-    startX: number;
-    startY: number;
-    baseX: number;
-    baseY: number;
-    moved: boolean;
-  } | null>(null);
-
-  // Keep floating AI FAB clamped inside viewport bounds on resize / orientation change
-  useEffect(() => {
-    const clampFab = () => {
-      const maxX = Math.max(10, window.innerWidth - 54);
-      const maxY = Math.max(64, window.innerHeight - 160);
-      setFabPos((prev) => {
-        const nextX = prev.x > window.innerWidth / 2 || prev.x > maxX ? maxX : Math.max(10, Math.min(maxX, prev.x));
-        const nextY = Math.max(58, Math.min(maxY, prev.y));
-        return prev.x === nextX && prev.y === nextY ? prev : { x: nextX, y: nextY };
-      });
-    };
-    clampFab();
-    window.addEventListener("resize", clampFab);
-    return () => window.removeEventListener("resize", clampFab);
-  }, []);
-
-  // Floating ✨ AI Orb enhancer state
+  // Header compact AI Polish modal state (prompt-driven assistant, no floating orb)
   const [aiModalOpen, setAiModalOpen] = useState(false);
   const [aiModalPhase, setAiModalPhase] = useState<"compose" | "review">("compose");
   const [aiPrompt, setAiPrompt] = useState("");
@@ -542,6 +527,7 @@ export const ManualEditor: React.FC<ManualEditorProps> = ({
     setSelectedAdjustmentId(null);
     setSelectedTextId(null);
     setSelectedAudioId(null);
+    setSelectedVectorId(null);
     setToolbarMenu("root");
     setActiveSheet((prev) => {
       if (!prev) return null;
@@ -579,6 +565,49 @@ export const ManualEditor: React.FC<ManualEditorProps> = ({
       updatedAtIso: new Date().toISOString(),
     }));
   }, []);
+
+  const handleUpdateOverlaySpan = useCallback((overlayId: string, startSec: number, endSec: number) => {
+    setBlueprint((prev) => applyOverlaySpanEdit(prev, overlayId, startSec, endSec));
+  }, []);
+
+  const handleUpdateAudioSpan = useCallback((audioId: string, startSec: number, endSec: number) => {
+    setBlueprint((prev) => applyAudioSpanEdit(prev, audioId, startSec, endSec));
+  }, []);
+
+  const handleUpdateTextSpan = useCallback((textId: string, startSec: number, endSec: number) => {
+    setBlueprint((prev) => applyTextSpanEdit(prev, textId, startSec, endSec));
+  }, []);
+
+  const handleUpdateVectorSpan = useCallback((vectorId: string, startSec: number, endSec: number) => {
+    setBlueprint((prev) => applyVectorSpanEdit(prev, vectorId, startSec, endSec));
+  }, []);
+
+  const handleReorderClips = useCallback(
+    (fromIndex: number, toIndex: number) => {
+      if (fromIndex === toIndex) return;
+      commit((prev) => reorderVideoTrackClips(prev, fromIndex, toIndex));
+      triggerHapticTick("cut");
+      showToast("Reordered clip on timeline");
+    },
+    [commit, showToast],
+  );
+
+  const handleAddBeatMark = useCallback(
+    (timeSec: number) => {
+      commit((prev) => addOrToggleBeatMark(prev, timeSec, "drop"));
+      triggerHapticTick("cut");
+      showToast(`Beat mark dropped @ ${timeSec.toFixed(2)}s`);
+    },
+    [commit, showToast],
+  );
+
+  const handleRemoveMarker = useCallback(
+    (markerId: string) => {
+      commit((prev) => removeBeatMarkById(prev, markerId));
+      showToast("Removed beat mark");
+    },
+    [commit, showToast],
+  );
 
   const handleUpsertFilterSpan = useCallback(
     (lutId: string, lutName: string, intensity: number) => {
@@ -803,34 +832,135 @@ export const ManualEditor: React.FC<ManualEditorProps> = ({
   );
 
   const handleSplitClip = () => {
-    if (!selectedClip) return;
-    const dur = getClipDurationSec(selectedClip.trimStartSec, selectedClip.trimEndSec, selectedClip.speed);
-    const localT = currentTimeSec - selectedClip.timelineStartSec;
-    const splitOffset = localT > 0.25 && localT < dur - 0.25 ? localT : dur / 2;
-    const srcSplit = selectedClip.trimStartSec + splitOffset * selectedClip.speed;
+    const tNow = playheadRef.current;
 
-    commit((prev) => {
-      const idx = prev.videoTrack.findIndex((c) => c.id === selectedClip.id);
-      if (idx < 0) return prev;
-      const first: VideoClip = {
-        ...selectedClip,
-        trimEndSec: Number(srcSplit.toFixed(2)),
-        transitionOut: undefined,
-      };
-      const second: VideoClip = {
-        ...selectedClip,
-        id: `clip_${Date.now()}`,
-        label: `${selectedClip.label} B`,
-        trimStartSec: Number(srcSplit.toFixed(2)),
-        keyframes: {},
-      };
-      const list = [...prev.videoTrack];
-      list.splice(idx, 1, first, second);
-      const { clips, totalDurationSec } = recalcTimeline(list);
-      setSelectedClipId(second.id);
-      return { ...prev, videoTrack: clips, totalDurationSec };
-    });
-    showToast("Split clip cleanly at playhead");
+    if (selectedClip) {
+      const isOverlay = blueprint.overlayTrack.some((o) => o.id === selectedClip.id);
+      if (isOverlay) {
+        let nextId: string | null = null;
+        commit((prev) => {
+          const res = splitOverlayClipAtTime(prev, selectedClip.id, tNow);
+          nextId = res.splitId;
+          return res.blueprint;
+        });
+        if (nextId) setSelectedClipId(nextId);
+        showToast("Split overlay cleanly at playhead");
+        return;
+      }
+
+      const dur = getClipDurationSec(selectedClip.trimStartSec, selectedClip.trimEndSec, selectedClip.speed);
+      const localT = tNow - selectedClip.timelineStartSec;
+      const splitOffset = localT > 0.25 && localT < dur - 0.25 ? localT : dur / 2;
+      const srcSplit = selectedClip.trimStartSec + splitOffset * selectedClip.speed;
+
+      commit((prev) => {
+        const idx = prev.videoTrack.findIndex((c) => c.id === selectedClip.id);
+        if (idx < 0) return prev;
+        const first: VideoClip = {
+          ...selectedClip,
+          trimEndSec: Number(srcSplit.toFixed(2)),
+          transitionOut: undefined,
+        };
+        const second: VideoClip = {
+          ...selectedClip,
+          id: `clip_${Date.now()}`,
+          label: `${selectedClip.label} B`,
+          trimStartSec: Number(srcSplit.toFixed(2)),
+          keyframes: {},
+        };
+        const list = [...prev.videoTrack];
+        list.splice(idx, 1, first, second);
+        const { clips, totalDurationSec } = recalcTimeline(list);
+        setSelectedClipId(second.id);
+        return { ...prev, videoTrack: clips, totalDurationSec };
+      });
+      showToast("Split clip cleanly at playhead");
+      return;
+    }
+
+    if (selectedAudioId) {
+      let nextId: string | null = null;
+      commit((prev) => {
+        const res = splitAudioClipAtTime(prev, selectedAudioId, tNow);
+        nextId = res.splitId;
+        return res.blueprint;
+      });
+      if (nextId) setSelectedAudioId(nextId);
+      showToast("Split audio track at playhead");
+      return;
+    }
+
+    if (selectedTextId) {
+      let nextId: string | null = null;
+      commit((prev) => {
+        const res = splitTextLayerAtTime(prev, selectedTextId, tNow);
+        nextId = res.splitId;
+        return res.blueprint;
+      });
+      if (nextId) setSelectedTextId(nextId);
+      showToast("Split layer at playhead");
+      return;
+    }
+
+    if (selectedEffectId) {
+      let nextId: string | null = null;
+      commit((prev) => {
+        const res = splitEffectSpanAtTime(prev, selectedEffectId, tNow);
+        nextId = res.splitId;
+        return res.blueprint;
+      });
+      if (nextId) setSelectedEffectId(nextId);
+      showToast("Split effect span at playhead");
+      return;
+    }
+
+    if (selectedAdjustmentId) {
+      let nextId: string | null = null;
+      commit((prev) => {
+        const res = splitAdjustmentSpanAtTime(prev, selectedAdjustmentId, tNow);
+        nextId = res.splitId;
+        return res.blueprint;
+      });
+      if (nextId) setSelectedAdjustmentId(nextId);
+      showToast("Split adjustment layer at playhead");
+      return;
+    }
+
+    if (selectedVectorId) {
+      let nextId: string | null = null;
+      commit((prev) => {
+        const res = splitVectorLayerAtTime(prev, selectedVectorId, tNow);
+        nextId = res.splitId;
+        return res.blueprint;
+      });
+      if (nextId) setSelectedVectorId(nextId);
+      showToast("Split sticker/vector layer at playhead");
+      return;
+    }
+
+    // Fallback: split main video clip currently under playhead
+    const clipUnderPlayhead = blueprint.videoTrack.find((c) => {
+      const dur = getClipDurationSec(c.trimStartSec, c.trimEndSec, c.speed);
+      return tNow >= c.timelineStartSec && tNow <= c.timelineStartSec + dur;
+    }) ?? blueprint.videoTrack[0];
+    if (clipUnderPlayhead) {
+      const dur = getClipDurationSec(clipUnderPlayhead.trimStartSec, clipUnderPlayhead.trimEndSec, clipUnderPlayhead.speed);
+      const localT = tNow - clipUnderPlayhead.timelineStartSec;
+      const splitOffset = localT > 0.25 && localT < dur - 0.25 ? localT : dur / 2;
+      const srcSplit = clipUnderPlayhead.trimStartSec + splitOffset * clipUnderPlayhead.speed;
+      commit((prev) => {
+        const idx = prev.videoTrack.findIndex((c) => c.id === clipUnderPlayhead.id);
+        if (idx < 0) return prev;
+        const first: VideoClip = { ...clipUnderPlayhead, trimEndSec: Number(srcSplit.toFixed(2)), transitionOut: undefined };
+        const second: VideoClip = { ...clipUnderPlayhead, id: `clip_${Date.now()}`, label: `${clipUnderPlayhead.label} B`, trimStartSec: Number(srcSplit.toFixed(2)), keyframes: {} };
+        const list = [...prev.videoTrack];
+        list.splice(idx, 1, first, second);
+        const { clips, totalDurationSec } = recalcTimeline(list);
+        setSelectedClipId(second.id);
+        return { ...prev, videoTrack: clips, totalDurationSec };
+      });
+      showToast("Split clip at playhead");
+    }
   };
 
   const handleDeleteSelected = () => {
@@ -856,6 +986,36 @@ export const ManualEditor: React.FC<ManualEditorProps> = ({
         showToast("Deleted clip");
         return;
       }
+    }
+    if (selectedAudioId) {
+      commit((prev) => ({ ...prev, audioTrack: prev.audioTrack.filter((a) => a.id !== selectedAudioId) }));
+      setSelectedAudioId(null);
+      showToast("Deleted audio track item");
+      return;
+    }
+    if (selectedTextId) {
+      commit((prev) => ({ ...prev, textTrack: prev.textTrack.filter((t) => t.id !== selectedTextId) }));
+      setSelectedTextId(null);
+      showToast("Deleted layer");
+      return;
+    }
+    if (selectedEffectId) {
+      commit((prev) => ({ ...prev, effectTrack: prev.effectTrack.filter((f) => f.id !== selectedEffectId) }));
+      setSelectedEffectId(null);
+      showToast("Deleted effect span");
+      return;
+    }
+    if (selectedAdjustmentId) {
+      commit((prev) => ({ ...prev, adjustmentTrack: prev.adjustmentTrack.filter((a) => a.id !== selectedAdjustmentId) }));
+      setSelectedAdjustmentId(null);
+      showToast("Deleted adjustment layer");
+      return;
+    }
+    if (selectedVectorId) {
+      commit((prev) => ({ ...prev, vectorTrack: (prev.vectorTrack ?? []).filter((v) => v.id !== selectedVectorId) }));
+      setSelectedVectorId(null);
+      showToast("Deleted sticker/vector layer");
+      return;
     }
     showToast("Keep at least 1 clip on the main track");
   };
@@ -1893,77 +2053,75 @@ export const ManualEditor: React.FC<ManualEditorProps> = ({
         onChange={handleAddOverlayFile}
       />
 
-      {/* CapCut-Style Top Editor Header: Home | Title | Resolution Dropdown + AI Polish | Export ↑ */}
-      <header className="relative flex items-center justify-between gap-1.5 sm:gap-2 px-2 sm:px-3 py-1.5 border-b border-stone-800/80 bg-[#0c090a] shrink-0">
+      {/* CapCut-Style Top Editor Header: X Close | Help/Search | Resolution/AI UHD | AI Polish | Export pill */}
+      <header className="relative flex items-center justify-between gap-1.5 sm:gap-2 px-2.5 sm:px-3 py-1.5 border-b border-stone-800/80 bg-[#0c090a] shrink-0">
         <button
           type="button"
+          data-testid="editor-close-btn"
           onClick={onExitHome}
           aria-label="Back to home"
-          className="neon-btn neon-btn-slate px-2 sm:px-2.5 py-1.5 rounded-xl flex items-center gap-1 text-xs shrink-0"
+          title="Close project"
+          className="neon-btn neon-btn-slate w-8 h-8 rounded-full flex items-center justify-center shrink-0"
         >
-          <ArrowLeft className="w-3.5 h-3.5" />
-          <span className="hidden sm:inline">Home</span>
+          <X className="w-4 h-4 text-stone-100" />
         </button>
 
-        <div className="text-center min-w-0 flex-1 px-1">
-          <p className="text-[11px] sm:text-xs font-extrabold text-white truncate max-w-[120px] sm:max-w-[220px] mx-auto">
-            {blueprint.title}
-          </p>
-        </div>
-
-        <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">
-          {/* Command Palette / Feature Search (Ctrl+K) */}
+        <div className="flex items-center gap-1 min-w-0 flex-1 px-1">
           <button
             type="button"
             data-testid="command-palette-btn"
             onClick={() => setCommandPaletteOpen(true)}
             aria-label="Open Command Palette and Workspace Controls"
-            title="Command Palette (Ctrl+K) & 520 Features"
-            className="neon-btn neon-btn-slate w-8 h-8 rounded-xl flex items-center justify-center"
+            title="Search tools & controls (Ctrl+K)"
+            className="neon-btn neon-btn-slate w-7 h-7 rounded-full flex items-center justify-center shrink-0"
           >
             <Search className="w-3.5 h-3.5 text-amber-200" />
           </button>
-
-          {/* Help / Search icon (Module 2) */}
           <button
             type="button"
             onClick={() => setHelpOpen(true)}
             aria-label="Editor help and shortcuts"
-            className="neon-btn neon-btn-slate w-8 h-8 rounded-xl hidden sm:flex items-center justify-center"
+            title="Help"
+            className="neon-btn neon-btn-slate w-7 h-7 rounded-full hidden sm:flex items-center justify-center shrink-0"
           >
             <HelpCircle className="w-3.5 h-3.5 text-stone-300" />
           </button>
+          <p className="text-[11px] sm:text-xs font-extrabold text-white truncate max-w-[110px] sm:max-w-[200px] mx-auto">
+            {blueprint.title}
+          </p>
+        </div>
 
-          {/* CapCut-Style Export Settings Pill — Opens full Export Settings Sheet */}
+        <div className="flex items-center gap-1.5 shrink-0">
+          {/* CapCut-Style Resolution / AI UHD Dropdown Pill */}
           <button
             type="button"
             data-testid="export-settings-btn"
             onClick={() => setExportSettingsOpen(true)}
-            className="neon-btn neon-btn-slate px-1.5 sm:px-2 py-1.5 rounded-xl text-[10px] font-mono font-bold text-amber-200 whitespace-nowrap"
-            title="Export Settings (Resolution, FPS, Bitrate, Proxy)"
+            className="neon-btn neon-btn-slate px-2 py-1.5 rounded-full text-[10px] font-mono font-bold text-amber-200 whitespace-nowrap flex items-center gap-1"
+            title="Export Settings (720P / 1080P / 2K / 4K / AI UHD / GIF)"
           >
-            {exportRes}·{exportFps}
-            {proxyPreview ? "·P" : ""}
+            <span>{aiUhdEnabled ? "AI UHD" : `${exportRes}·${exportFps}`}</span>
           </button>
 
-          {/* Quick AI Polish button placed right next to Export Settings pill */}
+          {/* Compact non-floating AI Polish entry button */}
           <button
             type="button"
+            data-testid="header-ai-polish-btn"
             onClick={() => void handleOpenAiOrb()}
             title="AI Polish"
             aria-label="Open AI Polish"
-            className="neon-btn neon-btn-indigo px-2 py-1.5 rounded-xl flex items-center gap-1 text-[10px] font-bold"
+            className="neon-btn neon-btn-indigo px-2 py-1.5 rounded-full flex items-center gap-1 text-[10px] font-bold"
           >
             <Sparkles className="w-3.5 h-3.5" />
             <span className="hidden sm:inline">AI Polish</span>
           </button>
 
-          {/* CapCut Top-Right Export ↑ button — Opens Export Settings Sheet BEFORE rendering */}
+          {/* CapCut Solid Pill Export Button */}
           <button
             type="button"
             data-testid="header-export-btn"
             onClick={() => setExportSettingsOpen(true)}
-            className="neon-btn neon-btn-cyan px-2.5 sm:px-3 py-1.5 rounded-xl flex items-center gap-1 text-xs font-extrabold"
+            className="neon-btn neon-btn-cyan px-3.5 py-1.5 rounded-full flex items-center gap-1 text-xs font-extrabold shadow-[0_0_16px_rgba(230,190,122,0.28)]"
           >
             <span>Export</span>
             <Download className="w-3.5 h-3.5 rotate-180" />
@@ -2003,80 +2161,48 @@ export const ManualEditor: React.FC<ManualEditorProps> = ({
         }
       />
 
-      {/* Floating Draggable AI Polish/Suggest FAB (Pointer Events, edge-snapping, 6px tap threshold) */}
-      <button
-        type="button"
-        data-testid="floating-ai-fab"
-        aria-label="Floating AI Polish button (drag to move)"
-        title="AI Polish & Suggest (drag to reposition)"
-        onPointerDown={(e) => {
-          e.stopPropagation();
-          e.currentTarget.setPointerCapture(e.pointerId);
-          fabDragRef.current = {
-            startX: e.clientX,
-            startY: e.clientY,
-            baseX: fabPos.x,
-            baseY: fabPos.y,
-            moved: false,
-          };
-          setFabDragging(true);
-        }}
-        onPointerMove={(e) => {
-          const st = fabDragRef.current;
-          if (!st) return;
-          const dx = e.clientX - st.startX;
-          const dy = e.clientY - st.startY;
-          if (Math.hypot(dx, dy) > 6) st.moved = true;
-          const maxX = Math.max(12, window.innerWidth - 54);
-          const maxY = Math.max(64, window.innerHeight - 160);
-          setFabPos({
-            x: Math.max(8, Math.min(maxX, st.baseX + dx)),
-            y: Math.max(58, Math.min(maxY, st.baseY + dy)),
-          });
-        }}
-        onPointerUp={(e) => {
-          const st = fabDragRef.current;
-          if (!st) return;
-          fabDragRef.current = null;
-          setFabDragging(false);
-          if (e.currentTarget.hasPointerCapture(e.pointerId)) {
-            e.currentTarget.releasePointerCapture(e.pointerId);
-          }
-          if (!st.moved) {
-            void handleOpenAiOrb();
-            return;
-          }
-          // Smooth edge-snap to nearest left or right margin
-          const maxX = Math.max(12, window.innerWidth - 54);
-          const midX = window.innerWidth / 2;
-          setFabPos((prev) => ({
-            x: prev.x + 22 < midX ? 10 : maxX,
-            y: prev.y,
-          }));
-        }}
-        onPointerCancel={() => {
-          fabDragRef.current = null;
-          setFabDragging(false);
-        }}
-        style={{
-          left: fabPos.x,
-          top: fabPos.y,
-          touchAction: "none",
-          transition: fabDragging ? "none" : "left 200ms cubic-bezier(0.22,1,0.36,1), top 200ms cubic-bezier(0.22,1,0.36,1)",
-        }}
-        className="fixed z-30 w-11 h-11 rounded-full flex items-center justify-center cursor-grab active:cursor-grabbing select-none bg-gradient-to-tr from-[#ff2e63] via-[#ff5e3a] to-[#ffb347] ring-1 ring-white/40 border border-white/35 shadow-[0_0_22px_rgba(255,46,99,0.65)] transition-transform active:scale-95"
-      >
-        <Sparkles className="w-5 h-5 text-white drop-shadow pointer-events-none" />
-      </button>
+      {/* CapCut Transport Bar: Fullscreen & Timecode (left) | Play/Pause (center) | Undo, Redo, Keyframe ◇+, Graphs (right) */}
+      <div className="grid grid-cols-3 items-center px-3 py-1 bg-[#0c090a] border-t border-stone-800/80 shrink-0">
+        {/* Left: Fullscreen toggle + current/total timecode */}
+        <div className="flex items-center gap-1.5 min-w-0">
+          <button
+            type="button"
+            data-testid="editor-fullscreen-btn"
+            onClick={() => setFullscreenPreview((v) => !v)}
+            aria-label={fullscreenPreview ? "Exit fullscreen preview" : "Fullscreen preview"}
+            title={fullscreenPreview ? "Exit fullscreen" : "Fullscreen preview"}
+            className="neon-btn neon-btn-slate w-7 h-7 rounded-lg flex items-center justify-center shrink-0"
+          >
+            {fullscreenPreview ? (
+              <Minimize2 className="w-3.5 h-3.5 text-amber-300" />
+            ) : (
+              <Maximize2 className="w-3.5 h-3.5 text-stone-200" />
+            )}
+          </button>
+          <span className="text-[10px] font-mono text-stone-300 tabular-nums truncate">
+            {formatMmSs(currentTimeSec)} <span className="text-stone-500">/</span> {formatMmSs(blueprint.totalDurationSec)}
+          </span>
+        </div>
 
-      {/* Transport & Keyframe Bar */}
-      <div className="flex items-center justify-between gap-2 px-3 py-1 bg-[#0c090a] border-t border-stone-800/80 shrink-0">
-        <div className="flex items-center gap-1.5">
+        {/* Center: Play / Pause */}
+        <div className="flex items-center justify-center">
+          <button
+            type="button"
+            onClick={() => setIsPlaying((p) => !p)}
+            className="neon-btn neon-btn-cyan w-9 h-8 rounded-xl flex items-center justify-center"
+            aria-label={isPlaying ? "Pause playback" : "Play preview"}
+          >
+            {isPlaying ? <Pause className="w-4 h-4" /> : <Play className="w-4 h-4 ml-0.5" />}
+          </button>
+        </div>
+
+        {/* Right: Undo, Redo, AI Edit Undo, Keyframe ◇+ / ◆- & Contextual Graphs */}
+        <div className="flex items-center justify-end gap-1">
           <button
             type="button"
             onClick={handleUndo}
             disabled={past.length === 0}
-            className="neon-btn neon-btn-slate w-8 h-8 rounded-lg flex items-center justify-center"
+            className="neon-btn neon-btn-slate w-7 h-7 rounded-lg flex items-center justify-center"
             title="Undo"
             aria-label="Undo"
           >
@@ -2086,95 +2212,36 @@ export const ManualEditor: React.FC<ManualEditorProps> = ({
             type="button"
             onClick={handleRedo}
             disabled={future.length === 0}
-            className="neon-btn neon-btn-slate w-8 h-8 rounded-lg flex items-center justify-center"
+            className="neon-btn neon-btn-slate w-7 h-7 rounded-lg flex items-center justify-center"
             title="Redo"
             aria-label="Redo"
           >
             <Redo2 className="w-3.5 h-3.5" />
           </button>
 
-          {/* Dynamic "↶ Undo AI Edit" / "↷ Redo AI Edit" button */}
           {blueprint.aiEditHistory?.isApplied && (
             <button
               type="button"
               onClick={handleToggleAiEditHistory}
-              className="neon-btn neon-btn-indigo px-2.5 h-8 rounded-lg flex items-center gap-1 text-[10px] font-extrabold whitespace-nowrap"
+              className="neon-btn neon-btn-indigo px-2 h-7 rounded-lg flex items-center gap-1 text-[9px] font-extrabold whitespace-nowrap"
+              title={blueprint.aiEditHistory.isUndone ? "Redo AI Edit" : "Undo AI Edit"}
             >
               {blueprint.aiEditHistory.isUndone ? (
-                <>
-                  <RotateCw className="w-3 h-3" /> Redo AI Edit
-                </>
+                <RotateCw className="w-3 h-3" />
               ) : (
-                <>
-                  <RotateCcw className="w-3 h-3" /> Undo AI Edit
-                </>
+                <RotateCcw className="w-3 h-3" />
               )}
+              <span className="hidden sm:inline">AI</span>
             </button>
           )}
-        </div>
 
-        {/* Center: Play / Pause + Timecode */}
-        <div className="flex items-center gap-2">
-          <button
-            type="button"
-            onClick={() => setIsPlaying((p) => !p)}
-            className="neon-btn neon-btn-cyan w-10 h-8 rounded-xl flex items-center justify-center"
-            aria-label={isPlaying ? "Pause playback" : "Play preview"}
-          >
-            {isPlaying ? <Pause className="w-4 h-4" /> : <Play className="w-4 h-4 ml-0.5" />}
-          </button>
-          <span className="text-[10px] font-mono text-stone-300 tabular-nums hidden sm:inline">
-            {formatMmSs(currentTimeSec)} / {formatMmSs(blueprint.totalDurationSec)}
-          </span>
-        </div>
-
-        {/* Right: Mute, Cover, Fullscreen, Keyframe ◇+ / ◆- & Contextual Graphs */}
-        <div className="flex items-center gap-1">
-          <button
-            type="button"
-            data-testid="editor-mute-btn"
-            onClick={toggleMuteSelectedOrAll}
-            aria-label="Toggle clip audio mute"
-            title="Mute / Unmute clip audio"
-            className="neon-btn neon-btn-slate w-7 h-8 rounded-lg flex items-center justify-center"
-          >
-            {(selectedClip ? selectedClip.muted : blueprint.videoTrack.every((c) => c.muted) && blueprint.videoTrack.length > 0) ? (
-              <VolumeX className="w-3.5 h-3.5 text-rose-400" />
-            ) : (
-              <Volume2 className="w-3.5 h-3.5 text-stone-300" />
-            )}
-          </button>
-          <button
-            type="button"
-            data-testid="editor-cover-btn"
-            onClick={() => setCoverModalOpen(true)}
-            aria-label="Edit video cover"
-            title="Cover Maker"
-            className="neon-btn neon-btn-slate w-7 h-8 rounded-lg flex items-center justify-center"
-          >
-            <ImageIcon className="w-3.5 h-3.5 text-amber-200" />
-          </button>
-          <button
-            type="button"
-            data-testid="editor-fullscreen-btn"
-            onClick={() => setFullscreenPreview((v) => !v)}
-            aria-label={fullscreenPreview ? "Exit fullscreen preview" : "Fullscreen preview"}
-            title={fullscreenPreview ? "Exit fullscreen" : "Fullscreen preview"}
-            className="neon-btn neon-btn-slate w-7 h-8 rounded-lg flex items-center justify-center"
-          >
-            {fullscreenPreview ? (
-              <Minimize2 className="w-3.5 h-3.5 text-amber-300" />
-            ) : (
-              <Maximize2 className="w-3.5 h-3.5 text-stone-300" />
-            )}
-          </button>
           {snappedKeyframeMatch ? (
             <button
               type="button"
               data-testid="keyframe-delete-btn"
               onClick={handleDeleteKeyframeAtPlayhead}
               disabled={!selectedClip}
-              className="h-8 px-2 rounded-lg border border-amber-300 bg-amber-400/25 text-amber-200 flex items-center gap-0.5 text-[10px] font-extrabold shadow-[0_0_12px_rgba(251,191,36,0.45)] cursor-pointer disabled:opacity-40"
+              className="h-7 px-1.5 rounded-lg border border-amber-300 bg-amber-400/25 text-amber-200 flex items-center gap-0.5 text-[10px] font-extrabold shadow-[0_0_12px_rgba(251,191,36,0.45)] cursor-pointer disabled:opacity-40"
               title={`Delete keyframe at ${snappedKeyframeMatch.timeSec.toFixed(2)}s`}
             >
               <Diamond className="w-3 h-3 fill-amber-300 text-amber-200" />
@@ -2186,7 +2253,7 @@ export const ManualEditor: React.FC<ManualEditorProps> = ({
               data-testid="keyframe-add-btn"
               onClick={handleAddKeyframeAtPlayhead}
               disabled={!selectedClip}
-              className="neon-btn neon-btn-slate px-1.5 h-8 rounded-lg flex items-center gap-0.5 text-[10px] disabled:opacity-40"
+              className="neon-btn neon-btn-slate px-1.5 h-7 rounded-lg flex items-center gap-0.5 text-[10px] disabled:opacity-40"
               title="Add keyframe at playhead"
             >
               <Diamond className="w-3 h-3 text-amber-300" />
@@ -2198,7 +2265,7 @@ export const ManualEditor: React.FC<ManualEditorProps> = ({
               type="button"
               data-testid="contextual-graphs-btn"
               onClick={() => setActiveSheet("graphs")}
-              className="neon-btn neon-btn-amber px-2 h-8 rounded-lg flex items-center gap-1 text-[10px] text-amber-100"
+              className="neon-btn neon-btn-amber px-2 h-7 rounded-lg flex items-center gap-1 text-[10px] text-amber-100"
               title="Cubic-Bezier Graphs"
             >
               <SlidersHorizontal className="w-3 h-3" />
@@ -2217,6 +2284,7 @@ export const ManualEditor: React.FC<ManualEditorProps> = ({
         selectedAdjustmentId={selectedAdjustmentId}
         selectedTextId={selectedTextId}
         selectedAudioId={selectedAudioId}
+        selectedVectorId={selectedVectorId}
         showAdjustTrack={activeSheet === "filters" || activeSheet === "adjust"}
         isPlaying={isPlaying}
         subscribePlayhead={subscribePlayhead}
@@ -2227,28 +2295,39 @@ export const ManualEditor: React.FC<ManualEditorProps> = ({
         onSelectClip={(id) => {
           setSelectedClipId(id);
           setSelectedAdjustmentId(null);
+          setSelectedVectorId(null);
           setToolbarMenu("edit");
         }}
         onSelectEffect={(id) => {
           setSelectedEffectId(id);
+          setSelectedClipId(null);
           setSelectedAdjustmentId(null);
           setActiveSheet("effects");
         }}
         onSelectAdjustment={(id) => {
           setSelectedAdjustmentId(id);
+          setSelectedClipId(null);
           const layer = blueprint.adjustmentTrack.find((a) => a.id === id);
           setActiveSheet(layer?.kind === "filter" ? "filters" : "adjust");
         }}
         onSelectText={(id) => {
           setSelectedTextId(id);
+          setSelectedClipId(null);
           setSelectedAdjustmentId(null);
+          setToolbarMenu("text");
           setActiveSheet("text");
         }}
         onSelectAudio={(id) => {
           setSelectedAudioId(id);
+          setSelectedClipId(null);
           setSelectedAdjustmentId(null);
           setActiveSheet(null);
-          setAudioPickerOpen(true);
+          setToolbarMenu("audio");
+        }}
+        onSelectVector={(id) => {
+          setSelectedVectorId(id);
+          setSelectedClipId(null);
+          setSelectedTextId(null);
         }}
         onDeselect={handleDeselect}
         onOpenTransition={(clipId) => {
@@ -2257,18 +2336,33 @@ export const ManualEditor: React.FC<ManualEditorProps> = ({
         }}
         onTrimClip={handleTrimClip}
         onMoveClip={handleMoveClip}
+        onReorderClips={handleReorderClips}
+        onUpdateOverlaySpan={handleUpdateOverlaySpan}
+        onUpdateAudioSpan={handleUpdateAudioSpan}
+        onUpdateTextSpan={handleUpdateTextSpan}
+        onUpdateVectorSpan={handleUpdateVectorSpan}
         onUpdateEffectSpan={handleUpdateEffectSpan}
         onUpdateAdjustmentSpan={handleUpdateAdjustmentSpan}
         onAppendClips={handleAppendClips}
         onZoomChange={setTimelinePxPerSec}
         onJumpToKeyframe={handleJumpToKeyframe}
         onScrubStateChange={setIsScrubbing}
+        onToggleMuteAll={toggleMuteSelectedOrAll}
+        onOpenCover={() => setCoverModalOpen(true)}
+        onOpenAudioPicker={() => setAudioPickerOpen(true)}
+        onOpenTextSheet={() => {
+          setToolbarMenu("text");
+          setActiveSheet("text");
+        }}
+        onOpenAiClipper={() => setAiCoPilotOpen(true)}
         onToggleTimelineMode={() =>
           commit((prev) => ({
             ...prev,
             timelineMode: prev.timelineMode === "free" ? "magnetic" : "free",
           }))
         }
+        onAddBeatMark={handleAddBeatMark}
+        onRemoveMarker={handleRemoveMarker}
         onAddMarker={(timeSec) => {
           commit((prev) => addTimelineMarker(prev, timeSec, `Marker ${timeSec.toFixed(1)}s`));
           showToast(`Marker added at ${timeSec.toFixed(1)}s`);
@@ -2454,7 +2548,7 @@ export const ManualEditor: React.FC<ManualEditorProps> = ({
             onGeneratedCaptions={(caps) => {
               commit((prev) => ({
                 ...prev,
-                textTrack: [...prev.textTrack, ...caps],
+                textTrack: [...prev.textTrack, ...caps.map((c) => ({ ...c, layerKind: "caption" as const }))],
               }));
               showToast(`Added ${caps.length} auto captions!`);
             }}
@@ -2493,7 +2587,7 @@ export const ManualEditor: React.FC<ManualEditorProps> = ({
               handleAddDeviceAudio(audio);
               commit((prev) => ({
                 ...prev,
-                textTrack: [...prev.textTrack, ...captions],
+                textTrack: [...prev.textTrack, ...captions.map((c) => ({ ...c, layerKind: "caption" as const }))],
               }));
               showToast(`Generated TTS audio + ${captions.length} captions!`);
             }}
@@ -2675,7 +2769,11 @@ export const ManualEditor: React.FC<ManualEditorProps> = ({
                   key={emoji}
                   type="button"
                   onClick={() => {
-                    handleAddText("2d-caption", emoji, "#ffffff", false, { scale: 1.6, y: -0.1 });
+                    handleAddText("2d-caption", emoji, "#ffffff", false, {
+                      scale: 1.6,
+                      y: -0.1,
+                      layerKind: "sticker",
+                    });
                     setStickerOpen(false);
                   }}
                   className="py-2.5 rounded-xl border border-stone-800 bg-[#050406] text-2xl hover:border-amber-300 cursor-pointer"
@@ -2729,6 +2827,11 @@ export const ManualEditor: React.FC<ManualEditorProps> = ({
         aspectRatio={blueprint.aspectRatio}
         durationSec={blueprint.totalDurationSec}
         proxyPreview={proxyPreview}
+        aiUhd={aiUhdEnabled}
+        onToggleAiUhd={() => {
+          setAiUhdEnabled((v) => !v);
+          showToast(!aiUhdEnabled ? "AI UHD crisp upscale enabled" : "AI UHD disabled");
+        }}
         onChangeResolution={(res: ExportResolution) =>
           commit((prev) => ({ ...prev, resolution: toBlueprintResolution(res) }))
         }

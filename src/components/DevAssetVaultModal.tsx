@@ -3,19 +3,33 @@ import {
   AlertTriangle,
   CheckCircle2,
   ChevronDown,
+  ChevronRight,
+  Clock,
   CloudUpload,
   FolderArchive,
   KeyRound,
   Link2,
   Loader2,
   Lock,
+  Plus,
   SearchCheck,
   ShieldCheck,
   Sparkles,
+  Upload,
   X,
 } from "lucide-react";
 import type { SyncableAssetKind } from "../sync/liveAssetSync";
 import { fetchJsonWithRecovery } from "../engine/safeJsonRecovery";
+import {
+  buildVaultProcessSteps,
+  createQueuedVaultPackage,
+  enqueueVaultPackage,
+  formatCategoryBreakdown,
+  getNextQueuedVaultPackage,
+  sanitizeProcessText,
+  updateVaultPackageInList,
+  type VaultPackageEntry,
+} from "../engine/vaultIngestQueue";
 
 interface DevAssetVaultModalProps {
   open: boolean;
@@ -59,6 +73,8 @@ interface IngestResultSummary {
   b2Configured: boolean;
   b2UploadedCount: number;
   countsByKind: Partial<Record<SyncableAssetKind, number>>;
+  assets?: CatalogAssetMeta[];
+  packageEntry?: VaultPackageEntry;
   warning?: string;
   notice?: string;
   isDriveFolderRestricted?: boolean;
@@ -98,6 +114,10 @@ interface LiveIngestProgress {
   sections: Record<SyncableAssetKind, SectionProgressState>;
 }
 
+type QueuedJobPayload =
+  | { sourceType: "zip"; file: File }
+  | { sourceType: "link"; driveUrl: string };
+
 const CATEGORY_LABELS: Record<SyncableAssetKind, string> = {
   effect: "Effects",
   transition: "Transitions",
@@ -112,6 +132,13 @@ const CATEGORY_LABELS: Record<SyncableAssetKind, string> = {
 };
 
 const ALL_CATEGORIES = Object.keys(CATEGORY_LABELS) as SyncableAssetKind[];
+
+function formatBytesLabel(bytes?: number): string {
+  if (!bytes || bytes <= 0) return "";
+  if (bytes >= 1024 * 1024) return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+  if (bytes >= 1024) return `${Math.max(1, Math.round(bytes / 1024))} KB`;
+  return `${bytes} B`;
+}
 
 export const DevAssetVaultModal: React.FC<DevAssetVaultModalProps> = ({
   open,
@@ -139,17 +166,47 @@ export const DevAssetVaultModal: React.FC<DevAssetVaultModalProps> = ({
   const [devKeyDraft, setDevKeyDraft] = useState("");
   const [savingKey, setSavingKey] = useState(false);
 
+  // Exclusive either/or source selector: "zip" OR "link"
+  const [sourceMode, setSourceMode] = useState<"zip" | "link">("zip");
   const [driveUrl, setDriveUrl] = useState("");
-  const [ingesting, setIngesting] = useState(false);
+  const [dragActive, setDragActive] = useState(false);
   const [preAnalyzing, setPreAnalyzing] = useState(false);
   const [preAnalysis, setPreAnalysis] = useState<PreAnalyzeResult | null>(null);
-  const [ingestError, setIngestError] = useState<string | null>(null);
   const [ingestWarning, setIngestWarning] = useState<string | null>(null);
-  const [lastResult, setLastResult] = useState<IngestResultSummary | null>(null);
-  const [showRecoveryLogs, setShowRecoveryLogs] = useState(false);
   const [liveProgress, setLiveProgress] = useState<LiveIngestProgress | null>(null);
   const [activeKindFilter, setActiveKindFilter] = useState<SyncableAssetKind | "all">("all");
+
+  // File-card list + FIFO sequential queue
+  const [packages, setPackages] = useState<VaultPackageEntry[]>([]);
+  const [expandedPkgId, setExpandedPkgId] = useState<string | null>(null);
+
+  const packagesRef = useRef<VaultPackageEntry[]>([]);
+  packagesRef.current = packages;
+
+  const jobPayloadsRef = useRef<Map<string, QueuedJobPayload>>(new Map());
+  const workerActiveRef = useRef(false);
+  const sessionTokenRef = useRef<string | null>(null);
+  sessionTokenRef.current = sessionToken;
+
   const zipInputRef = useRef<HTMLInputElement | null>(null);
+
+  const isAnyProcessing = useMemo(
+    () => packages.some((p) => p.status === "processing"),
+    [packages],
+  );
+  const queuedCount = useMemo(
+    () => packages.filter((p) => p.status === "queued").length,
+    [packages],
+  );
+
+  const setPackagesSync = useCallback(
+    (updater: (prev: VaultPackageEntry[]) => VaultPackageEntry[]) => {
+      const next = updater(packagesRef.current);
+      packagesRef.current = next;
+      setPackages(next);
+    },
+    [],
+  );
 
   const loadAuthStatus = useCallback(async () => {
     setLoadingStatus(true);
@@ -180,6 +237,7 @@ export const DevAssetVaultModal: React.FC<DevAssetVaultModalProps> = ({
         devKeyConfigured: boolean;
         raceModels: string[];
         assets: CatalogAssetMeta[];
+        packages?: VaultPackageEntry[];
       }>(
         "/api/dev-assets/catalog",
         { headers: { Authorization: `Bearer ${token}` } },
@@ -196,18 +254,34 @@ export const DevAssetVaultModal: React.FC<DevAssetVaultModalProps> = ({
         setB2Configured(Boolean(data.b2?.configured));
         setDevKeyConfigured(Boolean(data.devKeyConfigured));
         setRaceModels(data.raceModels || []);
+        if (Array.isArray(data.packages)) {
+          setPackagesSync((prev) => {
+            // Preserve local active/queued entries on top of persisted completed history
+            const activeLocal = prev.filter(
+              (p) => p.status === "queued" || p.status === "processing",
+            );
+            const activeIds = new Set(activeLocal.map((p) => p.id));
+            const serverDone = data.packages!.filter((p) => !activeIds.has(p.id));
+            const localExtraDone = prev.filter(
+              (p) =>
+                p.status !== "queued" &&
+                p.status !== "processing" &&
+                !serverDone.some((sp) => sp.id === p.id),
+            );
+            return [...activeLocal, ...localExtraDone, ...serverDone];
+          });
+        }
       }
     } catch {
       // ignore
     }
-  }, []);
+  }, [setPackagesSync]);
 
   useEffect(() => {
     if (!open) {
       setAuthError(null);
       setPassword("");
       setConfirmPassword("");
-      setIngestError(null);
       setIngestWarning(null);
       return;
     }
@@ -237,12 +311,12 @@ export const DevAssetVaultModal: React.FC<DevAssetVaultModalProps> = ({
   }, [open, sessionToken, loadCatalog, loadProgress]);
 
   useEffect(() => {
-    if (!open || !sessionToken || !ingesting) return;
+    if (!open || !sessionToken || !isAnyProcessing) return;
     const id = window.setInterval(() => {
       void loadProgress(sessionToken);
-    }, 750);
+    }, 650);
     return () => window.clearInterval(id);
-  }, [open, sessionToken, ingesting, loadProgress]);
+  }, [open, sessionToken, isAnyProcessing, loadProgress]);
 
   const handleCloseLock = () => {
     setSessionToken(null);
@@ -332,7 +406,6 @@ export const DevAssetVaultModal: React.FC<DevAssetVaultModalProps> = ({
   const handlePreAnalyzeDrive = async () => {
     if (!sessionToken || !driveUrl.trim()) return;
     setPreAnalyzing(true);
-    setIngestError(null);
     setIngestWarning(null);
     setPreAnalysis(null);
     try {
@@ -350,109 +423,305 @@ export const DevAssetVaultModal: React.FC<DevAssetVaultModalProps> = ({
       );
       if (res.parsed.data) {
         setPreAnalysis(res.parsed.data);
-        if (res.parsed.data.warning) setIngestWarning(res.parsed.data.warning);
+        if (res.parsed.data.warning) {
+          setIngestWarning(sanitizeProcessText(res.parsed.data.warning));
+        }
       } else {
-        setIngestWarning(res.parsed.warning || "Could not inspect link — try ZIP import.");
+        setIngestWarning(
+          sanitizeProcessText(res.parsed.warning || "Could not inspect link — switch to ZIP Archive."),
+        );
       }
     } finally {
       setPreAnalyzing(false);
     }
   };
 
-  const handleIngestDrive = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!sessionToken || !driveUrl.trim()) return;
-    setIngesting(true);
-    setIngestError(null);
-    setIngestWarning(null);
-    setLastResult(null);
+  /**
+   * Non-blocking FIFO Queue Runner:
+   * Processes queued ZIPs and Links strictly one-by-one in the background so users
+   * can immediately queue a 2nd, 3rd, etc. ZIP right after sending the 1st!
+   */
+  const runQueueWorker = useCallback(async () => {
+    if (workerActiveRef.current) return;
+    workerActiveRef.current = true;
+
     try {
-      const res = await fetchJsonWithRecovery<IngestResultSummary & { error?: string }>(
-        "/api/dev-assets/ingest-drive",
-        {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${sessionToken}`,
-          },
-          body: JSON.stringify({ driveUrl: driveUrl.trim() }),
-        },
-        { retries: 2, context: { sourceName: "DriveIngest", sourceUrl: driveUrl.trim() } },
-      );
-      const data = res.parsed.data;
-      if (!data) {
-        setIngestWarning(res.parsed.warning || "Google Drive returned a restricted response — use ZIP import or direct file links.");
-        return;
-      }
-      if (data.warning || data.notice || data.isDriveFolderRestricted) {
-        setIngestWarning(data.warning || data.notice || "Folder listing restricted — use ZIP import or direct file links");
-      }
-      if (!res.ok || !data.ok) {
-        if (!data.isDriveFolderRestricted && !data.warning) {
-          setIngestError(data.error || "Could not ingest from Drive link.");
+      while (true) {
+        const token = sessionTokenRef.current;
+        if (!token) break;
+
+        const nextPkg = getNextQueuedVaultPackage(packagesRef.current);
+        if (!nextPkg) break;
+
+        const payload = jobPayloadsRef.current.get(nextPkg.id);
+        if (!payload) {
+          setPackagesSync((prev) =>
+            updateVaultPackageInList(prev, nextPkg.id, (p) => ({
+              ...p,
+              status: "error",
+              summaryNote: "Package payload was missing from memory.",
+              processSteps: buildVaultProcessSteps({
+                sourceType: p.sourceType,
+                filename: p.filename,
+                status: "error",
+                summaryNote: "Package payload missing — please re-add this ZIP.",
+              }),
+            })),
+          );
+          continue;
         }
+
+        // Transition item -> processing
+        setPackagesSync((prev) =>
+          updateVaultPackageInList(prev, nextPkg.id, (p) => ({
+            ...p,
+            status: "processing",
+            processSteps: buildVaultProcessSteps({
+              sourceType: p.sourceType,
+              filename: p.filename,
+              status: "processing",
+            }),
+          })),
+        );
+        setExpandedPkgId(nextPkg.id);
+
+        try {
+          let resData: (IngestResultSummary & { error?: string }) | null = null;
+          let httpOk = false;
+          let recoveryWarning: string | undefined;
+
+          if (payload.sourceType === "zip") {
+            const b64 = await new Promise<string>((resolve, reject) => {
+              const reader = new FileReader();
+              reader.onload = () => resolve(String(reader.result || ""));
+              reader.onerror = () => reject(new Error("Could not read ZIP file."));
+              reader.readAsDataURL(payload.file);
+            });
+
+            const res = await fetchJsonWithRecovery<IngestResultSummary & { error?: string }>(
+              "/api/dev-assets/ingest-zip",
+              {
+                method: "POST",
+                headers: {
+                  "Content-Type": "application/json",
+                  Authorization: `Bearer ${token}`,
+                },
+                body: JSON.stringify({
+                  filename: payload.file.name,
+                  zipBase64: b64,
+                }),
+              },
+              { retries: 2, context: { sourceName: "ZipIngest", filename: payload.file.name } },
+            );
+            httpOk = res.ok;
+            resData = res.parsed.data;
+            recoveryWarning = res.parsed.warning;
+          } else {
+            const res = await fetchJsonWithRecovery<IngestResultSummary & { error?: string }>(
+              "/api/dev-assets/ingest-drive",
+              {
+                method: "POST",
+                headers: {
+                  "Content-Type": "application/json",
+                  Authorization: `Bearer ${token}`,
+                },
+                body: JSON.stringify({ driveUrl: payload.driveUrl }),
+              },
+              { retries: 2, context: { sourceName: "DriveIngest", sourceUrl: payload.driveUrl } },
+            );
+            httpOk = res.ok;
+            resData = res.parsed.data;
+            recoveryWarning = res.parsed.warning;
+          }
+
+          jobPayloadsRef.current.delete(nextPkg.id);
+
+          if (!resData) {
+            const msg = sanitizeProcessText(
+              recoveryWarning ||
+                "Source returned an unexpected format — try uploading as a ZIP archive.",
+            );
+            setIngestWarning(msg);
+            setPackagesSync((prev) =>
+              updateVaultPackageInList(prev, nextPkg.id, (p) => ({
+                ...p,
+                status: "warning",
+                finishedAtIso: new Date().toISOString(),
+                summaryNote: msg,
+                processSteps: buildVaultProcessSteps({
+                  sourceType: p.sourceType,
+                  filename: p.filename,
+                  status: "warning",
+                  summaryNote: msg,
+                }),
+              })),
+            );
+            continue;
+          }
+
+          if (resData.warning || resData.notice || resData.isDriveFolderRestricted) {
+            const warn = sanitizeProcessText(
+              resData.warning ||
+                resData.notice ||
+                "Folder listing restricted — use ZIP import or direct file links",
+            );
+            setIngestWarning(warn);
+          }
+
+          if (!httpOk || !resData.ok) {
+            const isWarn = Boolean(resData.isDriveFolderRestricted || resData.warning);
+            const note = sanitizeProcessText(
+              resData.warning || resData.notice || resData.error || "Could not finish setup.",
+            );
+            setPackagesSync((prev) =>
+              updateVaultPackageInList(prev, nextPkg.id, (p) => ({
+                ...p,
+                status: isWarn ? "warning" : "error",
+                finishedAtIso: new Date().toISOString(),
+                summaryNote: note,
+                processSteps: buildVaultProcessSteps({
+                  sourceType: p.sourceType,
+                  filename: p.filename,
+                  status: isWarn ? "warning" : "error",
+                  summaryNote: note,
+                }),
+              })),
+            );
+            continue;
+          }
+
+          const finishedServerEntry = resData.packageEntry;
+          const completedEntry: VaultPackageEntry = finishedServerEntry
+            ? {
+                ...finishedServerEntry,
+                // Keep exact user filename (for Drive link or ZIP) cleanly
+                filename:
+                  nextPkg.sourceType === "zip" ? nextPkg.filename : finishedServerEntry.filename,
+              }
+            : {
+                ...nextPkg,
+                status: "completed",
+                finishedAtIso: new Date().toISOString(),
+                addedCount: resData.addedCount,
+                recoveredCount: resData.recoveredCount ?? 0,
+                skippedCount: resData.skippedCount ?? 0,
+                b2UploadedCount: resData.b2UploadedCount,
+                modelUsed: resData.modelUsed,
+                manifestVersion: resData.manifestVersion,
+                countsByKind: resData.countsByKind,
+                assetNames: (resData.assets || []).slice(0, 30).map((a) => a.name),
+                processSteps: buildVaultProcessSteps({
+                  sourceType: nextPkg.sourceType,
+                  filename: nextPkg.filename,
+                  status: "completed",
+                  addedCount: resData.addedCount,
+                  recoveredCount: resData.recoveredCount ?? 0,
+                  skippedCount: resData.skippedCount ?? 0,
+                  b2UploadedCount: resData.b2UploadedCount,
+                  modelUsed: resData.modelUsed,
+                  manifestVersion: resData.manifestVersion,
+                  countsByKind: resData.countsByKind,
+                }),
+              };
+
+          setPackagesSync((prev) =>
+            prev.map((item) => (item.id === nextPkg.id ? completedEntry : item)),
+          );
+          setExpandedPkgId(completedEntry.id);
+
+          await Promise.all([loadCatalog(token), loadProgress(token)]);
+          onSyncUpdated?.();
+        } catch (err) {
+          jobPayloadsRef.current.delete(nextPkg.id);
+          const msg = sanitizeProcessText(
+            err instanceof Error ? err.message : "Could not process archive.",
+          );
+          setPackagesSync((prev) =>
+            updateVaultPackageInList(prev, nextPkg.id, (p) => ({
+              ...p,
+              status: "error",
+              finishedAtIso: new Date().toISOString(),
+              summaryNote: msg,
+              processSteps: buildVaultProcessSteps({
+                sourceType: p.sourceType,
+                filename: p.filename,
+                status: "error",
+                summaryNote: msg,
+              }),
+            })),
+          );
+        }
+      }
+    } finally {
+      workerActiveRef.current = false;
+    }
+  }, [loadCatalog, loadProgress, onSyncUpdated, setPackagesSync]);
+
+  const enqueueZipFiles = useCallback(
+    (files: FileList | File[]) => {
+      if (!sessionToken) return;
+      const arr = Array.from(files).filter(
+        (f) => f.name.toLowerCase().endsWith(".zip") || f.type.includes("zip"),
+      );
+      if (arr.length === 0) {
+        setIngestWarning("Please choose valid .zip archive files.");
         return;
       }
-      setLastResult(data);
-      await Promise.all([loadCatalog(sessionToken), loadProgress(sessionToken)]);
-      onSyncUpdated?.();
-    } catch {
-      setIngestWarning("Drive listing restricted or unreachable — upload a ZIP archive instead.");
-    } finally {
-      setIngesting(false);
+      setIngestWarning(null);
+      let firstCreatedId: string | null = null;
+      for (const file of arr) {
+        const id = `qzip_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+        if (!firstCreatedId) firstCreatedId = id;
+        const entry = createQueuedVaultPackage({
+          id,
+          sourceType: "zip",
+          filename: file.name,
+          sizeBytes: file.size,
+        });
+        jobPayloadsRef.current.set(id, { sourceType: "zip", file });
+        setPackagesSync((prev) => enqueueVaultPackage(prev, entry));
+      }
+      if (firstCreatedId) setExpandedPkgId(firstCreatedId);
+      void runQueueWorker();
+    },
+    [sessionToken, setPackagesSync, runQueueWorker],
+  );
+
+  const handleZipInputChanged = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = e.target.files;
+    if (files && files.length > 0) {
+      enqueueZipFiles(files);
     }
+    e.target.value = "";
   };
 
-  const handleZipPicked = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    e.target.value = "";
-    if (!file || !sessionToken) return;
-
-    setIngesting(true);
-    setIngestError(null);
+  const handleQueueDriveLink = (e: React.FormEvent) => {
+    e.preventDefault();
+    const url = driveUrl.trim();
+    if (!sessionToken || !url) return;
     setIngestWarning(null);
-    setLastResult(null);
+    setPreAnalysis(null);
+
+    const id = `qlink_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+    let shortLabel = url;
     try {
-      const b64 = await new Promise<string>((resolve, reject) => {
-        const reader = new FileReader();
-        reader.onload = () => resolve(String(reader.result || ""));
-        reader.onerror = () => reject(new Error("Could not read file."));
-        reader.readAsDataURL(file);
-      });
-      const res = await fetchJsonWithRecovery<IngestResultSummary & { error?: string }>(
-        "/api/dev-assets/ingest-zip",
-        {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${sessionToken}`,
-          },
-          body: JSON.stringify({
-            filename: file.name,
-            zipBase64: b64,
-            sourceUrl: driveUrl.trim() || undefined,
-          }),
-        },
-        { retries: 2, context: { sourceName: "ZipIngest", filename: file.name } },
-      );
-      const data = res.parsed.data;
-      if (!res.ok || !data || !data.ok) {
-        setIngestError(data?.error || res.parsed.warning || "Could not ingest ZIP archive.");
-        return;
-      }
-      if (data.recoveredCount || data.skippedCount) {
-        setIngestWarning(
-          `Synced with auto-recovery (${data.recoveredCount ?? 0} repaired, ${data.skippedCount ?? 0} skipped).`,
-        );
-      }
-      setLastResult(data);
-      await Promise.all([loadCatalog(sessionToken), loadProgress(sessionToken)]);
-      onSyncUpdated?.();
-    } catch (err) {
-      setIngestError(err instanceof Error ? err.message : "Could not upload ZIP archive.");
-    } finally {
-      setIngesting(false);
+      const u = new URL(url);
+      const idMatch = u.pathname.match(/\/(?:file\/d|folders)\/([a-zA-Z0-9_-]{6,})/);
+      shortLabel = idMatch?.[1] ? `Drive Link (${idMatch[1].slice(0, 12)}...)` : u.hostname;
+    } catch {
+      // Keep url
     }
+
+    const entry = createQueuedVaultPackage({
+      id,
+      sourceType: "link",
+      filename: shortLabel,
+    });
+    jobPayloadsRef.current.set(id, { sourceType: "link", driveUrl: url });
+    setPackagesSync((prev) => enqueueVaultPackage(prev, entry));
+    setExpandedPkgId(id);
+    setDriveUrl("");
+    void runQueueWorker();
   };
 
   const counts = useMemo(() => {
@@ -505,7 +774,7 @@ export const DevAssetVaultModal: React.FC<DevAssetVaultModalProps> = ({
               </h2>
               <p className="text-[10px] font-mono text-stone-400 truncate">
                 {sessionToken
-                  ? `B2 Immutable Storage • Live Sync v${catalogVersion}`
+                  ? `AI Auto-Unzip & Setup • Live Sync v${catalogVersion}`
                   : "Authorized owner only"}
               </p>
             </div>
@@ -617,7 +886,7 @@ export const DevAssetVaultModal: React.FC<DevAssetVaultModalProps> = ({
                       b2Configured ? "bg-emerald-400" : "bg-amber-400"
                     }`}
                   />
-                  {b2Configured ? "Locked 10GB" : "Setup Pending"}
+                  {b2Configured ? "Locked 10GB" : "Local Safe"}
                 </p>
               </div>
 
@@ -649,7 +918,7 @@ export const DevAssetVaultModal: React.FC<DevAssetVaultModalProps> = ({
             {showKeyInput && (
               <div className="rounded-xl border border-amber-300/35 bg-[#120d0e] p-3 space-y-2">
                 <p className="text-[11px] text-stone-300">
-                  Set your server-side developer Gemini key for parallel free-tier classification ({raceModels.join(" / ") || "free-tier race"}).
+                  Set your server-side developer Gemini key for parallel free-tier AI setup ({raceModels.join(" / ") || "free-tier race"}).
                 </p>
                 <div className="flex gap-2">
                   <input
@@ -671,101 +940,175 @@ export const DevAssetVaultModal: React.FC<DevAssetVaultModalProps> = ({
               </div>
             )}
 
-            {/* Google Drive Link Ingest Form */}
-            <form
-              onSubmit={(e) => void handleIngestDrive(e)}
-              className="rounded-2xl border border-amber-300/35 bg-[#110c0d] p-3.5 space-y-3"
-            >
+            {/* Exclusive Source Selector: Either ZIP Archive OR Drive Link (Queue-Ready!) */}
+            <div className="rounded-2xl border border-amber-300/35 bg-[#110c0d] p-3.5 space-y-3">
               <div className="flex items-center justify-between gap-2">
-                <label
-                  htmlFor="dev-drive-url"
-                  className="text-xs font-extrabold text-white flex items-center gap-1.5"
+                <div
+                  role="tablist"
+                  aria-label="Asset source mode"
+                  className="inline-flex rounded-xl border border-stone-800 bg-[#050406] p-0.5"
                 >
-                  <Link2 className="w-3.5 h-3.5 text-amber-300" />
-                  Google Drive Asset Link
-                </label>
-                <span className="text-[10px] font-bold text-emerald-300 flex items-center gap-1">
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={sourceMode === "zip"}
+                    data-testid="vault-mode-zip-btn"
+                    onClick={() => {
+                      setSourceMode("zip");
+                      setPreAnalysis(null);
+                    }}
+                    className={`px-3 py-1.5 rounded-lg text-[11px] font-extrabold flex items-center gap-1.5 transition cursor-pointer ${
+                      sourceMode === "zip"
+                        ? "bg-gradient-to-r from-amber-300/25 to-orange-500/20 text-amber-100 border border-amber-300/45"
+                        : "text-stone-400 hover:text-stone-200 border border-transparent"
+                    }`}
+                  >
+                    <FolderArchive className="w-3.5 h-3.5 text-amber-300" />
+                    ZIP Archive
+                  </button>
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={sourceMode === "link"}
+                    data-testid="vault-mode-link-btn"
+                    onClick={() => setSourceMode("link")}
+                    className={`px-3 py-1.5 rounded-lg text-[11px] font-extrabold flex items-center gap-1.5 transition cursor-pointer ${
+                      sourceMode === "link"
+                        ? "bg-gradient-to-r from-amber-300/25 to-orange-500/20 text-amber-100 border border-amber-300/45"
+                        : "text-stone-400 hover:text-stone-200 border border-transparent"
+                    }`}
+                  >
+                    <Link2 className="w-3.5 h-3.5 text-orange-300" />
+                    Drive Link
+                  </button>
+                </div>
+
+                <span className="text-[10px] font-bold text-emerald-300 flex items-center gap-1 shrink-0">
                   <ShieldCheck className="w-3 h-3" />
                   No-Delete Lock
                 </span>
               </div>
 
-              <input
-                id="dev-drive-url"
-                data-testid="dev-drive-url-input"
-                type="url"
-                value={driveUrl}
-                onChange={(e) => setDriveUrl(e.target.value)}
-                placeholder="https://drive.google.com/file/d/.../view"
-                className="w-full rounded-xl border border-stone-700 bg-[#050406] px-3 py-2.5 text-xs text-white outline-none focus:border-amber-300"
-              />
-
-              <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  disabled={ingesting || preAnalyzing || !driveUrl.trim()}
-                  onClick={() => void handlePreAnalyzeDrive()}
-                  className="neon-btn neon-btn-slate px-3 py-2.5 text-xs font-bold flex items-center gap-1.5 shrink-0"
+              {sourceMode === "zip" ? (
+                <div
+                  onDragOver={(e) => {
+                    e.preventDefault();
+                    setDragActive(true);
+                  }}
+                  onDragLeave={() => setDragActive(false)}
+                  onDrop={(e) => {
+                    e.preventDefault();
+                    setDragActive(false);
+                    if (e.dataTransfer.files?.length) {
+                      enqueueZipFiles(e.dataTransfer.files);
+                    }
+                  }}
+                  className={`rounded-xl border border-dashed p-3.5 transition ${
+                    dragActive
+                      ? "border-amber-300 bg-amber-400/15"
+                      : "border-amber-300/35 bg-[#080607]"
+                  }`}
                 >
-                  {preAnalyzing ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <SearchCheck className="w-3.5 h-3.5" />}
-                  Pre-Analyze
-                </button>
-
-                <button
-                  type="submit"
-                  data-testid="dev-ingest-drive-btn"
-                  disabled={ingesting || !driveUrl.trim()}
-                  className="flex-1 neon-btn neon-btn-cyan py-2.5 text-xs font-black flex items-center justify-center gap-2"
-                >
-                  {ingesting ? (
-                    <Loader2 className="w-4 h-4 animate-spin" />
-                  ) : (
-                    <Sparkles className="w-4 h-4" />
-                  )}
-                  {ingesting ? "Syncing..." : "Analyze, Save to B2 & Sync"}
-                </button>
-
-                <input
-                  ref={zipInputRef}
-                  data-testid="dev-zip-file-input"
-                  type="file"
-                  accept=".zip,application/zip"
-                  className="hidden"
-                  onChange={(e) => void handleZipPicked(e)}
-                />
-                <button
-                  type="button"
-                  disabled={ingesting}
-                  onClick={() => zipInputRef.current?.click()}
-                  title="Upload ZIP directly if Drive folder requires login"
-                  className="neon-btn neon-btn-amber px-3 py-2.5 text-xs font-bold flex items-center gap-1.5 shrink-0"
-                >
-                  <FolderArchive className="w-4 h-4" />
-                  ZIP
-                </button>
-              </div>
-
-              {preAnalysis && preAnalysis.totalFiles > 0 && (
-                <div className="rounded-xl border border-amber-300/35 bg-amber-400/10 p-2.5 space-y-1">
-                  <p className="text-[11px] font-bold text-amber-200">
-                    AI Pre-Scan Breakdown: {preAnalysis.totalFiles} detected assets
-                  </p>
-                  <div className="flex flex-wrap gap-1.5 text-[10px] text-stone-200">
-                    {Object.entries(preAnalysis.countsByKind).map(([kind, cnt]) => (
-                      <span key={kind} className="px-2 py-0.5 rounded bg-black/50 border border-stone-700 font-mono">
-                        {CATEGORY_LABELS[kind as SyncableAssetKind] || kind}: {cnt}
-                      </span>
-                    ))}
+                  <input
+                    ref={zipInputRef}
+                    data-testid="dev-zip-file-input"
+                    type="file"
+                    multiple
+                    accept=".zip,application/zip"
+                    className="hidden"
+                    onChange={handleZipInputChanged}
+                  />
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div className="space-y-0.5 min-w-0">
+                      <p className="text-xs font-extrabold text-white flex items-center gap-1.5">
+                        <Sparkles className="w-3.5 h-3.5 text-amber-300 shrink-0" />
+                        AI Auto-Unzip &amp; Setup
+                      </p>
+                      <p className="text-[11px] text-stone-400 leading-snug">
+                        {isAnyProcessing
+                          ? "Setup running in background — send another ZIP anytime to queue it next."
+                          : "Drop or pick any .zip pack. AI unzips, repairs, sorts & installs automatically."}
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      data-testid="dev-pick-zip-btn"
+                      onClick={() => zipInputRef.current?.click()}
+                      className="neon-btn neon-btn-amber px-3.5 py-2.5 text-xs font-black flex items-center justify-center gap-1.5 shrink-0"
+                    >
+                      {isAnyProcessing || queuedCount > 0 ? (
+                        <Plus className="w-4 h-4" />
+                      ) : (
+                        <Upload className="w-4 h-4" />
+                      )}
+                      {isAnyProcessing || queuedCount > 0 ? "Queue Another ZIP" : "Select ZIP"}
+                    </button>
                   </div>
                 </div>
+              ) : (
+                <form onSubmit={handleQueueDriveLink} className="space-y-2.5">
+                  <input
+                    id="dev-drive-url"
+                    data-testid="dev-drive-url-input"
+                    type="url"
+                    value={driveUrl}
+                    onChange={(e) => setDriveUrl(e.target.value)}
+                    placeholder="https://drive.google.com/file/d/.../view"
+                    className="w-full rounded-xl border border-stone-700 bg-[#050406] px-3 py-2.5 text-xs text-white outline-none focus:border-amber-300"
+                  />
+
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      disabled={preAnalyzing || !driveUrl.trim()}
+                      onClick={() => void handlePreAnalyzeDrive()}
+                      className="neon-btn neon-btn-slate px-3 py-2.5 text-xs font-bold flex items-center gap-1.5 shrink-0"
+                    >
+                      {preAnalyzing ? (
+                        <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                      ) : (
+                        <SearchCheck className="w-3.5 h-3.5" />
+                      )}
+                      Pre-Analyze
+                    </button>
+
+                    <button
+                      type="submit"
+                      data-testid="dev-ingest-drive-btn"
+                      disabled={!driveUrl.trim()}
+                      className="flex-1 neon-btn neon-btn-cyan py-2.5 text-xs font-black flex items-center justify-center gap-2"
+                    >
+                      <Sparkles className="w-4 h-4" />
+                      {isAnyProcessing ? "Queue Link for AI Setup" : "Download & AI Setup"}
+                    </button>
+                  </div>
+
+                  {preAnalysis && preAnalysis.totalFiles > 0 && (
+                    <div className="rounded-xl border border-amber-300/35 bg-amber-400/10 p-2.5 space-y-1">
+                      <p className="text-[11px] font-bold text-amber-200">
+                        AI Pre-Scan Breakdown: {preAnalysis.totalFiles} detected assets
+                      </p>
+                      <div className="flex flex-wrap gap-1.5 text-[10px] text-stone-200">
+                        {Object.entries(preAnalysis.countsByKind).map(([kind, cnt]) => (
+                          <span
+                            key={kind}
+                            className="px-2 py-0.5 rounded bg-black/50 border border-stone-700 font-mono"
+                          >
+                            {CATEGORY_LABELS[kind as SyncableAssetKind] || kind}: {cnt}
+                          </span>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                </form>
               )}
 
               {raceModels.length > 0 && (
                 <p className="text-[10px] text-stone-400">
-                  Parallel free-tier models: {raceModels.join(" • ")} (auto-fallback ready)
+                  AI Engine: {raceModels.join(" • ")} (auto-unzip &amp; queue active)
                 </p>
               )}
-            </form>
+            </div>
 
             {/* Non-blocking Warning Toast Banner */}
             {ingestWarning && (
@@ -778,47 +1121,179 @@ export const DevAssetVaultModal: React.FC<DevAssetVaultModalProps> = ({
               </div>
             )}
 
-            {/* Ingest Error / Result */}
-            {ingestError && (
+            {/* Submitted Packages as Clickable File Cards Showing Queue + AI Setup Process (NO Raw Code) */}
+            {packages.length > 0 && (
               <div
-                role="alert"
-                className="rounded-xl border border-rose-500/50 bg-rose-500/12 px-3 py-2.5 text-xs text-rose-200"
-              >
-                {ingestError}
-              </div>
-            )}
-
-            {lastResult && (
-              <div
-                data-testid="dev-ingest-success"
-                className="rounded-xl border border-emerald-400/55 bg-emerald-500/12 p-3 space-y-1.5"
+                data-testid="vault-packages-list"
+                className="rounded-2xl border border-amber-300/35 bg-[#100b0c] p-3 space-y-2.5"
               >
                 <div className="flex items-center justify-between gap-2">
-                  <div className="flex items-center gap-1.5 text-xs font-extrabold text-emerald-200">
-                    <CheckCircle2 className="w-4 h-4 text-emerald-300" />
-                    Synced {lastResult.addedCount} assets • Live Manifest v{lastResult.manifestVersion}
+                  <div>
+                    <h3 className="text-[11px] font-black uppercase tracking-wider text-amber-200">
+                      AI Setup Packages &amp; Queue ({packages.length})
+                    </h3>
+                    <p className="text-[10px] text-stone-400">
+                      {isAnyProcessing || queuedCount > 0
+                        ? `${isAnyProcessing ? "1 setting up now" : "Ready"}${queuedCount > 0 ? ` • ${queuedCount} waiting in queue` : ""} • Tap any file to view process`
+                        : "Tap any file card to inspect its AI setup process"}
+                    </p>
                   </div>
-                  {(Number(lastResult.recoveredCount || 0) > 0 || Number(lastResult.skippedCount || 0) > 0) && (
-                    <button
-                      type="button"
-                      onClick={() => setShowRecoveryLogs((v) => !v)}
-                      className="text-[10px] font-bold px-2 py-0.5 rounded bg-amber-400/20 border border-amber-300/40 text-amber-200 inline-flex items-center gap-1"
-                    >
-                      Recovered {lastResult.recoveredCount || 0} / Skipped {lastResult.skippedCount || 0}
-                      <ChevronDown className="w-3 h-3" />
-                    </button>
-                  )}
                 </div>
-                <p className="text-[11px] text-emerald-100/85">
-                  Model: <span className="font-mono">{lastResult.modelUsed}</span> ({lastResult.latencyMs}ms) • B2 saved: {lastResult.b2UploadedCount}/{lastResult.addedCount}
-                </p>
-                {showRecoveryLogs && lastResult.recoveryLogs && lastResult.recoveryLogs.length > 0 && (
-                  <div className="mt-1 rounded-lg bg-black/50 p-2 max-h-28 overflow-y-auto text-[10px] font-mono text-amber-100 space-y-0.5">
-                    {lastResult.recoveryLogs.map((log, idx) => (
-                      <div key={idx}>• {log}</div>
-                    ))}
-                  </div>
-                )}
+
+                <div className="space-y-2 max-h-72 overflow-y-auto pr-0.5">
+                  {packages.map((pkg, idx) => {
+                    const isOpen = expandedPkgId === pkg.id;
+                    const sizeText = formatBytesLabel(pkg.sizeBytes);
+                    const queuePos =
+                      pkg.status === "queued"
+                        ? packages
+                            .filter((p) => p.status === "queued")
+                            .reverse()
+                            .findIndex((p) => p.id === pkg.id) + 1
+                        : 0;
+
+                    return (
+                      <div
+                        key={pkg.id}
+                        data-testid={`vault-pkg-card-${idx}`}
+                        className={`rounded-xl border transition ${
+                          pkg.status === "processing"
+                            ? "border-amber-300/65 bg-amber-400/10"
+                            : pkg.status === "queued"
+                              ? "border-orange-400/45 bg-[#150e0c]"
+                              : pkg.status === "completed"
+                                ? "border-emerald-400/40 bg-[#0d1210]"
+                                : pkg.status === "warning"
+                                  ? "border-amber-400/45 bg-[#16100a]"
+                                  : "border-rose-500/45 bg-[#160b0d]"
+                        }`}
+                      >
+                        <button
+                          type="button"
+                          onClick={() => setExpandedPkgId(isOpen ? null : pkg.id)}
+                          aria-expanded={isOpen}
+                          data-testid={`vault-pkg-toggle-${idx}`}
+                          className="w-full px-3 py-2.5 flex items-center justify-between gap-2 text-left cursor-pointer"
+                        >
+                          <div className="flex items-center gap-2.5 min-w-0">
+                            <span className="w-8 h-8 rounded-lg border border-stone-700/80 bg-[#080607] flex items-center justify-center shrink-0">
+                              {pkg.sourceType === "zip" ? (
+                                <FolderArchive className="w-4 h-4 text-amber-300" />
+                              ) : (
+                                <Link2 className="w-4 h-4 text-orange-300" />
+                              )}
+                            </span>
+                            <div className="min-w-0">
+                              <p className="text-xs font-extrabold text-white truncate">
+                                {pkg.filename}
+                              </p>
+                              <p className="text-[10px] text-stone-400 truncate">
+                                {pkg.status === "completed"
+                                  ? `${pkg.addedCount} assets setup • ${formatCategoryBreakdown(pkg.countsByKind)}`
+                                  : pkg.status === "processing"
+                                    ? "AI unzipping, sorting & setting up..."
+                                    : pkg.status === "queued"
+                                      ? `In queue (#${queuePos}) — starts automatically next`
+                                      : sanitizeProcessText(pkg.summaryNote || "Tap to view details")}
+                                {sizeText ? ` • ${sizeText}` : ""}
+                              </p>
+                            </div>
+                          </div>
+
+                          <div className="flex items-center gap-1.5 shrink-0">
+                            {pkg.status === "processing" && (
+                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-amber-400/20 border border-amber-300/50 text-[10px] font-bold text-amber-200">
+                                <Loader2 className="w-3 h-3 animate-spin" />
+                                Running
+                              </span>
+                            )}
+                            {pkg.status === "queued" && (
+                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-orange-500/20 border border-orange-400/45 text-[10px] font-bold text-orange-200">
+                                <Clock className="w-3 h-3" />
+                                Queued
+                              </span>
+                            )}
+                            {pkg.status === "completed" && (
+                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-emerald-500/20 border border-emerald-400/45 text-[10px] font-bold text-emerald-200">
+                                <CheckCircle2 className="w-3 h-3" />
+                                Ready
+                              </span>
+                            )}
+                            {(pkg.status === "warning" || pkg.status === "error") && (
+                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-amber-500/20 border border-amber-400/45 text-[10px] font-bold text-amber-200">
+                                <AlertTriangle className="w-3 h-3" />
+                                Notice
+                              </span>
+                            )}
+                            {isOpen ? (
+                              <ChevronDown className="w-4 h-4 text-stone-400" />
+                            ) : (
+                              <ChevronRight className="w-4 h-4 text-stone-400" />
+                            )}
+                          </div>
+                        </button>
+
+                        {isOpen && (
+                          <div
+                            data-testid={`vault-pkg-process-${idx}`}
+                            className="px-3 pb-3 pt-1 border-t border-stone-800/70 space-y-2.5"
+                          >
+                            <div className="space-y-1.5">
+                              {pkg.processSteps.map((step) => (
+                                <div key={step.id} className="flex items-start gap-2">
+                                  <span className="mt-0.5 shrink-0">
+                                    {step.status === "done" ? (
+                                      <CheckCircle2 className="w-3.5 h-3.5 text-emerald-300" />
+                                    ) : step.status === "active" ? (
+                                      <Loader2 className="w-3.5 h-3.5 text-amber-300 animate-spin" />
+                                    ) : step.status === "warning" ? (
+                                      <AlertTriangle className="w-3.5 h-3.5 text-amber-300" />
+                                    ) : step.status === "error" ? (
+                                      <AlertTriangle className="w-3.5 h-3.5 text-rose-400" />
+                                    ) : (
+                                      <Clock className="w-3.5 h-3.5 text-stone-500" />
+                                    )}
+                                  </span>
+                                  <div className="min-w-0">
+                                    <p className="text-[11px] font-bold text-white leading-tight">
+                                      {step.title}
+                                    </p>
+                                    <p className="text-[10px] text-stone-300 leading-snug">
+                                      {sanitizeProcessText(step.detail)}
+                                    </p>
+                                  </div>
+                                </div>
+                              ))}
+                            </div>
+
+                            {pkg.assetNames.length > 0 && (
+                              <div className="pt-1.5 border-t border-stone-800/60">
+                                <p className="text-[10px] font-bold text-stone-400 mb-1">
+                                  Ready in Editor:
+                                </p>
+                                <div className="flex flex-wrap gap-1">
+                                  {pkg.assetNames.slice(0, 14).map((name, nIdx) => (
+                                    <span
+                                      key={`${pkg.id}_a_${nIdx}`}
+                                      className="px-2 py-0.5 rounded-md bg-black/55 border border-stone-800 text-[10px] font-semibold text-amber-100"
+                                    >
+                                      {name}
+                                    </span>
+                                  ))}
+                                  {pkg.assetNames.length > 14 && (
+                                    <span className="px-2 py-0.5 text-[10px] text-stone-400">
+                                      +{pkg.assetNames.length - 14} more
+                                    </span>
+                                  )}
+                                </div>
+                              </div>
+                            )}
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
               </div>
             )}
 
@@ -834,9 +1309,9 @@ export const DevAssetVaultModal: React.FC<DevAssetVaultModalProps> = ({
                   </h3>
                   <p className="text-[10px] text-stone-400">
                     {liveProgress?.status === "running"
-                      ? `Running all 10 sections simultaneously • ${liveProgress.completedItems}/${liveProgress.totalItems} done (${liveProgress.remainingItems} left)`
+                      ? `Setting up all 10 sections simultaneously • ${liveProgress.completedItems}/${liveProgress.totalItems} done`
                       : liveProgress?.status === "completed"
-                        ? `Completed ${liveProgress.completedItems}/${liveProgress.totalItems} • 0 left • Model: ${liveProgress.lastModelUsed || "parallel-race"}`
+                        ? `Completed ${liveProgress.completedItems}/${liveProgress.totalItems} • Ready in Editor`
                         : "All 10 sections ready with equal parallel priority"}
                   </p>
                 </div>
@@ -861,7 +1336,7 @@ export const DevAssetVaultModal: React.FC<DevAssetVaultModalProps> = ({
                   const showRun = sec && sec.total > 0;
                   const pct = showRun ? sec.percent : libCount > 0 ? 100 : 0;
                   const doneTxt = showRun ? `${sec.completed}/${sec.total}` : `${libCount} saved`;
-                  const leftTxt = showRun ? `${sec.remaining} left` : "0 left";
+                  const leftTxt = showRun ? `${sec.remaining} left` : "Ready";
                   const statusDot =
                     sec?.status === "running"
                       ? "bg-amber-300 animate-pulse"
@@ -900,7 +1375,7 @@ export const DevAssetVaultModal: React.FC<DevAssetVaultModalProps> = ({
               </div>
             </div>
 
-            {/* Category Filter & Immutable Asset Library (Zero Delete Buttons!) */}
+            {/* Category Filter & Immutable Asset Library (Zero Delete Buttons, Zero Raw Code) */}
             <div className="space-y-2.5">
               <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1">
                 <button
@@ -930,7 +1405,7 @@ export const DevAssetVaultModal: React.FC<DevAssetVaultModalProps> = ({
                 ))}
               </div>
 
-              <div className="space-y-1.5 max-h-56 overflow-y-auto pr-1">
+              <div className="space-y-1.5 max-h-48 overflow-y-auto pr-1">
                 {filteredAssets.map((item) => (
                   <div
                     key={item.id}
@@ -940,8 +1415,8 @@ export const DevAssetVaultModal: React.FC<DevAssetVaultModalProps> = ({
                       <p className="text-xs font-bold text-white truncate">
                         {item.name}
                       </p>
-                      <p className="text-[10px] text-stone-400 font-mono truncate">
-                        {CATEGORY_LABELS[item.kind]} • v{item.version} • {item.sha256.slice(0, 8)}
+                      <p className="text-[10px] text-stone-400 truncate">
+                        {CATEGORY_LABELS[item.kind]} • v{item.version} • Ready in Editor
                       </p>
                     </div>
                     <span className="shrink-0 inline-flex items-center gap-1 rounded-md border border-emerald-400/35 bg-emerald-500/12 px-2 py-0.5 text-[9px] font-bold text-emerald-200">

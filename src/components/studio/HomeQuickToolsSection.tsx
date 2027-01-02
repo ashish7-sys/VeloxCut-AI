@@ -104,60 +104,84 @@ export const HomeQuickToolsSection: React.FC<HomeQuickToolsSectionProps> = ({
   const visibleTools = expanded ? tools : tools.slice(0, 8);
 
   return (
-    <div className="space-y-4">
-      {/* 4 Primary Action Cards */}
-      <div className="grid grid-cols-4 gap-2">
+    <div className="space-y-3.5">
+      {/* Row 1: CapCut Dual Hero Cards — New video + Edit photo (Ref: Screenshot 01) */}
+      <div className="grid grid-cols-2 gap-2.5">
         <button
           type="button"
           data-testid="home-card-new-video"
           onClick={onNewVideo}
-          className="rounded-2xl border border-amber-300/60 p-2.5 flex flex-col items-center justify-center gap-1.5 text-center transition active:scale-95 cursor-pointer"
+          className="rounded-2xl border border-amber-300/60 px-3.5 py-3 flex items-center gap-3 text-left transition active:scale-[0.98] cursor-pointer shadow-[0_6px_22px_rgba(207,149,76,0.16)]"
           style={{
-            background: "linear-gradient(145deg, #2b1510 0%, #5e2718 55%, #cf954c 100%)",
+            background: "linear-gradient(135deg, #2b1510 0%, #5e2718 58%, #cf954c 100%)",
           }}
         >
-          <span className="w-8 h-8 rounded-xl bg-[#fff8de] text-[#050406] flex items-center justify-center shadow">
-            <Plus className="w-5 h-5 stroke-[2.6]" />
+          <span className="w-9 h-9 rounded-xl bg-[#fff8de] text-[#050406] flex items-center justify-center shadow shrink-0">
+            <Plus className="w-5 h-5 stroke-[2.7]" />
           </span>
-          <span className="text-[11px] font-black text-white leading-tight">New video</span>
+          <div className="min-w-0">
+            <span className="block text-[13px] font-black text-white leading-tight">New video</span>
+            <span className="block text-[10px] text-amber-100/80 truncate">Multi-track editor</span>
+          </div>
         </button>
 
         <button
           type="button"
           data-testid="home-card-edit-photo"
           onClick={() => onOpenPhotoEditor("edit")}
-          className="rounded-2xl border border-stone-800 bg-[#120d0f] hover:border-amber-300/45 p-2.5 flex flex-col items-center justify-center gap-1.5 text-center transition active:scale-95 cursor-pointer"
+          className="rounded-2xl border border-stone-800 bg-[#120d0f] hover:border-amber-300/45 px-3.5 py-3 flex items-center gap-3 text-left transition active:scale-[0.98] cursor-pointer"
         >
-          <span className="w-8 h-8 rounded-xl bg-amber-400/15 border border-amber-300/35 text-amber-200 flex items-center justify-center">
-            <Image className="w-4 h-4" />
+          <span className="w-9 h-9 rounded-xl bg-amber-400/15 border border-amber-300/35 text-amber-200 flex items-center justify-center shrink-0">
+            <Image className="w-4.5 h-4.5" />
           </span>
-          <span className="text-[11px] font-bold text-stone-200 leading-tight">Edit photo</span>
+          <div className="min-w-0">
+            <span className="block text-[13px] font-black text-white leading-tight">Edit photo</span>
+            <span className="block text-[10px] text-stone-400 truncate">Retouch &amp; collage</span>
+          </div>
         </button>
+      </div>
 
+      {/* Row 2: Product photos + Text to image + Full-width + New project CTA (Ref: Screenshots 01-02) */}
+      <div className="grid grid-cols-2 gap-2">
         <button
           type="button"
           data-testid="home-card-product-photos"
           onClick={onOpenProductPhoto}
-          className="rounded-2xl border border-stone-800 bg-[#120d0f] hover:border-amber-300/45 p-2.5 flex flex-col items-center justify-center gap-1.5 text-center transition active:scale-95 cursor-pointer"
+          className="rounded-xl border border-stone-800 bg-[#0e0a0c] hover:border-amber-300/45 px-3 py-2 flex items-center gap-2.5 text-left transition active:scale-[0.98] cursor-pointer"
         >
-          <span className="w-8 h-8 rounded-xl bg-orange-500/15 border border-orange-400/35 text-orange-200 flex items-center justify-center">
-            <Layers className="w-4 h-4" />
+          <span className="w-7 h-7 rounded-lg bg-orange-500/15 border border-orange-400/35 text-orange-200 flex items-center justify-center shrink-0">
+            <Layers className="w-3.5 h-3.5" />
           </span>
-          <span className="text-[11px] font-bold text-stone-200 leading-tight">Product photo</span>
+          <span className="text-[11px] font-extrabold text-stone-200 truncate">Product photos</span>
         </button>
 
         <button
           type="button"
           data-testid="home-card-text-to-image"
           onClick={onOpenAiImageGen}
-          className="rounded-2xl border border-stone-800 bg-[#120d0f] hover:border-amber-300/45 p-2.5 flex flex-col items-center justify-center gap-1.5 text-center transition active:scale-95 cursor-pointer"
+          className="rounded-xl border border-stone-800 bg-[#0e0a0c] hover:border-amber-300/45 px-3 py-2 flex items-center gap-2.5 text-left transition active:scale-[0.98] cursor-pointer"
         >
-          <span className="w-8 h-8 rounded-xl bg-rose-500/15 border border-rose-400/35 text-rose-200 flex items-center justify-center">
-            <Sparkles className="w-4 h-4" />
+          <span className="w-7 h-7 rounded-lg bg-rose-500/15 border border-rose-400/35 text-rose-200 flex items-center justify-center shrink-0">
+            <Sparkles className="w-3.5 h-3.5" />
           </span>
-          <span className="text-[11px] font-bold text-stone-200 leading-tight">Text to image</span>
+          <span className="text-[11px] font-extrabold text-stone-200 truncate">Text to image</span>
         </button>
       </div>
+
+      <button
+        type="button"
+        data-testid="home-new-project-pill"
+        onClick={onNewVideo}
+        className="w-full h-11 rounded-2xl border border-amber-300/55 flex items-center justify-center gap-2 font-black text-sm text-[#050406] shadow-[0_6px_24px_rgba(230,190,122,0.22)] hover:brightness-105 active:scale-[0.99] transition cursor-pointer"
+        style={{
+          background: "linear-gradient(90deg, #fff4cf 0%, #e6be7a 52%, #ff7a36 100%)",
+        }}
+      >
+        <span className="w-5 h-5 rounded-md bg-[#050406] text-[#fff4cf] flex items-center justify-center">
+          <Plus className="w-3.5 h-3.5 stroke-[3]" />
+        </span>
+        New project
+      </button>
 
       {/* Expandable / Collapsible Quick Tools Grid */}
       <div className="rounded-2xl border border-stone-800/80 bg-[#0c090a]/90 p-3 space-y-2.5">

@@ -44,6 +44,9 @@ export interface CustomFontEntry {
   name: string;
   family: string;
   dataUrl: string;
+  isBrand?: boolean;
+  language?: "English" | "Hindi" | "Mono" | "All";
+  addedAtIso?: string;
 }
 
 export const KEY_ONBOARDING_DONE = "veloxcut_onboarding_done_v1";
@@ -174,13 +177,104 @@ export function clearViewHistory(): void {
   safeSetJson(KEY_VIEW_HISTORY, []);
 }
 
+const FONT_DB_NAME = "VeloxCutFontDB";
+const FONT_STORE_NAME = "custom_fonts";
+
+function openFontDb(): Promise<IDBDatabase | null> {
+  if (typeof indexedDB === "undefined") return Promise.resolve(null);
+  return new Promise((resolve) => {
+    try {
+      const req = indexedDB.open(FONT_DB_NAME, 1);
+      req.onupgradeneeded = () => {
+        const db = req.result;
+        if (!db.objectStoreNames.contains(FONT_STORE_NAME)) {
+          db.createObjectStore(FONT_STORE_NAME, { keyPath: "id" });
+        }
+      };
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => resolve(null);
+    } catch {
+      resolve(null);
+    }
+  });
+}
+
 export function loadCustomFonts(): CustomFontEntry[] {
   const val = safeGetJson<unknown>(KEY_CUSTOM_FONTS, []);
   return Array.isArray(val) ? (val as CustomFontEntry[]) : [];
 }
 
 export function saveCustomFonts(fonts: CustomFontEntry[]): void {
-  safeSetJson(KEY_CUSTOM_FONTS, fonts.slice(0, 20));
+  safeSetJson(KEY_CUSTOM_FONTS, fonts.slice(0, 30));
+}
+
+export async function saveCustomFontToDb(entry: CustomFontEntry): Promise<CustomFontEntry[]> {
+  const current = loadCustomFonts();
+  const merged = [entry, ...current.filter((f) => f.id !== entry.id && f.family !== entry.family)].slice(0, 40);
+  saveCustomFonts(merged);
+  const db = await openFontDb();
+  if (db) {
+    await new Promise<void>((resolve) => {
+      try {
+        const tx = db.transaction(FONT_STORE_NAME, "readwrite");
+        tx.objectStore(FONT_STORE_NAME).put(entry);
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => resolve();
+      } catch {
+        resolve();
+      }
+    });
+  }
+  return merged;
+}
+
+export async function loadCustomFontsFromDb(): Promise<CustomFontEntry[]> {
+  const lsFonts = loadCustomFonts();
+  const db = await openFontDb();
+  if (!db) return lsFonts;
+  const dbFonts = await new Promise<CustomFontEntry[]>((resolve) => {
+    try {
+      const tx = db.transaction(FONT_STORE_NAME, "readonly");
+      const req = tx.objectStore(FONT_STORE_NAME).getAll();
+      req.onsuccess = () => {
+        const items = Array.isArray(req.result) ? (req.result as CustomFontEntry[]) : [];
+        resolve(items);
+      };
+      req.onerror = () => resolve([]);
+    } catch {
+      resolve([]);
+    }
+  });
+  const byId = new Map<string, CustomFontEntry>();
+  for (const item of [...dbFonts, ...lsFonts]) {
+    if (item && item.id && item.family) {
+      byId.set(item.id, item);
+    }
+  }
+  return Array.from(byId.values());
+}
+
+export async function toggleBrandFontFlag(fontId: string): Promise<CustomFontEntry[]> {
+  const list = await loadCustomFontsFromDb();
+  const updated = list.map((f) => (f.id === fontId ? { ...f, isBrand: !f.isBrand } : f));
+  saveCustomFonts(updated);
+  const db = await openFontDb();
+  if (db) {
+    const target = updated.find((f) => f.id === fontId);
+    if (target) {
+      await new Promise<void>((resolve) => {
+        try {
+          const tx = db.transaction(FONT_STORE_NAME, "readwrite");
+          tx.objectStore(FONT_STORE_NAME).put(target);
+          tx.oncomplete = () => resolve();
+          tx.onerror = () => resolve();
+        } catch {
+          resolve();
+        }
+      });
+    }
+  }
+  return updated;
 }
 
 export async function registerCustomFontFace(entry: CustomFontEntry): Promise<boolean> {
@@ -193,6 +287,12 @@ export async function registerCustomFontFace(entry: CustomFontEntry): Promise<bo
   } catch {
     return false;
   }
+}
+
+export async function hydrateAndRegisterCustomFonts(): Promise<CustomFontEntry[]> {
+  const list = await loadCustomFontsFromDb();
+  await Promise.allSettled(list.map((entry) => registerCustomFontFace(entry)));
+  return list;
 }
 
 export function loadBlockedAccounts(): string[] {

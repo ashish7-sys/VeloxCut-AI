@@ -18,6 +18,8 @@ interface ExportSettingsSheetProps {
   fps: ExportFps;
   bitratePreset: ExportBitratePreset;
   proxyPreview: boolean;
+  aiUhd?: boolean;
+  onToggleAiUhd?: () => void;
   onChangeResolution: (res: ExportResolution) => void;
   onChangeFps: (fps: ExportFps) => void;
   onChangeBitratePreset: (preset: ExportBitratePreset) => void;
@@ -49,6 +51,8 @@ export const ExportSettingsSheet: React.FC<ExportSettingsSheetProps> = ({
   fps,
   bitratePreset,
   proxyPreview,
+  aiUhd = false,
+  onToggleAiUhd,
   onChangeResolution,
   onChangeFps,
   onChangeBitratePreset,
@@ -115,11 +119,44 @@ export const ExportSettingsSheet: React.FC<ExportSettingsSheetProps> = ({
           </div>
         </div>
 
-        {/* Resolution */}
+        {/* Resolution + AI UHD */}
         <section className="space-y-2">
-          <div className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-amber-200">
-            <Film className="w-3.5 h-3.5" />
-            Resolution
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-amber-200">
+              <Film className="w-3.5 h-3.5" />
+              Resolution
+            </div>
+            <div className="flex items-center gap-1.5">
+              {onToggleAiUhd && (
+                <button
+                  type="button"
+                  data-testid="export-ai-uhd-btn"
+                  onClick={() => {
+                    onToggleAiUhd();
+                    if (!aiUhd) {
+                      onChangeResolution("4K");
+                      onChangeBitratePreset("high");
+                    }
+                  }}
+                  className={`px-2.5 py-1 rounded-lg border text-[10px] font-black uppercase tracking-wider transition cursor-pointer ${
+                    aiUhd
+                      ? "border-amber-300 bg-gradient-to-r from-amber-400/30 to-orange-500/25 text-amber-100 shadow-[0_0_12px_rgba(230,190,122,0.35)]"
+                      : "border-stone-800 bg-[#140e0d] text-stone-300 hover:border-amber-300/40"
+                  }`}
+                >
+                  AI UHD {aiUhd ? "ON" : "OFF"}
+                </button>
+              )}
+              {onExportGif && (
+                <button
+                  type="button"
+                  onClick={onExportGif}
+                  className="px-2 py-1 rounded-lg border border-stone-800 bg-[#140e0d] text-[10px] font-extrabold text-amber-200 hover:border-amber-300/40 cursor-pointer"
+                >
+                  GIF
+                </button>
+              )}
+            </div>
           </div>
           <div className="grid grid-cols-5 gap-1.5">
             {RESOLUTIONS.map((res) => (

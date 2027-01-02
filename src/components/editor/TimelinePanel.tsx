@@ -1,18 +1,25 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
+  Bookmark,
   ChevronLeft,
   ChevronRight,
   Diamond,
   Film,
   FolderOpen,
+  Image as ImageIcon,
   Layers,
   Minus,
   Music,
   Palette,
   Plus,
+  Scissors,
+  Shapes,
   SlidersHorizontal,
   Sparkles,
+  Subtitles,
   Type,
+  Volume2,
+  VolumeX,
 } from "lucide-react";
 import type { EditorBlueprint, VideoClip } from "../../types/editor";
 import type { RecentMediaDraftItem } from "../HomeScreen";
@@ -22,6 +29,12 @@ import {
   collectClipKeyframeTimesSec,
   findNearestClipKeyframeSec,
 } from "../../engine/keyframeSnapHelper";
+import {
+  classifyTextTrackKind,
+  collectAllSnapTargetsSec,
+  computeReorderTargetIndex,
+  snapTimeToBeatMarks,
+} from "../../engine/timelineLayerOps";
 import { DEFAULT_COLOR_ADJUSTMENTS } from "../../engine/shaders";
 import { getSafeImageThumb, probeMediaFile } from "../../engine/mediaProbe";
 
@@ -33,6 +46,7 @@ interface TimelinePanelProps {
   selectedAdjustmentId: string | null;
   selectedTextId: string | null;
   selectedAudioId: string | null;
+  selectedVectorId?: string | null;
   showAdjustTrack: boolean;
   isPlaying: boolean;
   subscribePlayhead?: (listener: (tSec: number) => void) => () => void;
@@ -42,10 +56,16 @@ interface TimelinePanelProps {
   onSelectAdjustment: (adjustmentId: string) => void;
   onSelectText: (textId: string) => void;
   onSelectAudio: (audioId: string) => void;
+  onSelectVector?: (vectorId: string) => void;
   onDeselect: () => void;
   onOpenTransition: (clipId: string) => void;
   onTrimClip: (clipId: string, edge: "left" | "right", deltaSec: number) => void;
   onMoveClip: (clipId: string, dir: "left" | "right") => void;
+  onReorderClips?: (fromIndex: number, toIndex: number) => void;
+  onUpdateOverlaySpan?: (overlayId: string, startSec: number, endSec: number) => void;
+  onUpdateAudioSpan?: (audioId: string, startSec: number, endSec: number) => void;
+  onUpdateTextSpan?: (textId: string, startSec: number, endSec: number) => void;
+  onUpdateVectorSpan?: (vectorId: string, startSec: number, endSec: number) => void;
   onUpdateEffectSpan: (effectId: string, startSec: number, endSec: number) => void;
   onUpdateAdjustmentSpan: (adjId: string, startSec: number, endSec: number) => void;
   onAppendClips?: (clips: VideoClip[]) => void;
@@ -53,19 +73,33 @@ interface TimelinePanelProps {
   onJumpToKeyframe?: (clipId: string, localTimeSec: number) => void;
   onScrubStateChange?: (isScrubbing: boolean) => void;
   onToggleTimelineMode?: () => void;
+  onAddBeatMark?: (timeSec: number) => void;
+  onRemoveMarker?: (markerId: string) => void;
   onAddMarker?: (timeSec: number) => void;
   onJumpCutOrMarker?: (dir: "prev" | "next") => void;
   onCloseGaps?: () => void;
   onSplitAllTracks?: () => void;
+  onToggleMuteAll?: () => void;
+  onOpenCover?: () => void;
+  onOpenAudioPicker?: () => void;
+  onOpenTextSheet?: () => void;
+  onOpenAiClipper?: () => void;
 }
 
 type SpanDragState = {
-  kind: "effect" | "adjust";
+  kind: "effect" | "adjust" | "overlay" | "audio" | "text" | "vector";
   id: string;
   mode: "move" | "left" | "right";
   startX: number;
   origStart: number;
   origEnd: number;
+};
+
+type ReorderHoldState = {
+  fromIndex: number;
+  hoverIndex: number;
+  label: string;
+  thumb?: string;
 };
 
 export const TimelinePanel: React.FC<TimelinePanelProps> = ({
@@ -76,6 +110,7 @@ export const TimelinePanel: React.FC<TimelinePanelProps> = ({
   selectedAdjustmentId,
   selectedTextId,
   selectedAudioId,
+  selectedVectorId = null,
   showAdjustTrack,
   isPlaying,
   subscribePlayhead,
@@ -85,10 +120,16 @@ export const TimelinePanel: React.FC<TimelinePanelProps> = ({
   onSelectAdjustment,
   onSelectText,
   onSelectAudio,
+  onSelectVector,
   onDeselect,
   onOpenTransition,
   onTrimClip,
   onMoveClip,
+  onReorderClips,
+  onUpdateOverlaySpan,
+  onUpdateAudioSpan,
+  onUpdateTextSpan,
+  onUpdateVectorSpan,
   onUpdateEffectSpan,
   onUpdateAdjustmentSpan,
   onAppendClips,
@@ -96,10 +137,17 @@ export const TimelinePanel: React.FC<TimelinePanelProps> = ({
   onJumpToKeyframe,
   onScrubStateChange,
   onToggleTimelineMode,
+  onAddBeatMark,
+  onRemoveMarker,
   onAddMarker,
   onJumpCutOrMarker,
   onCloseGaps,
   onSplitAllTracks,
+  onToggleMuteAll,
+  onOpenCover,
+  onOpenAudioPicker,
+  onOpenTextSheet,
+  onOpenAiClipper,
 }) => {
   const scrollRef = useRef<HTMLDivElement | null>(null);
   const addClipInputRef = useRef<HTMLInputElement | null>(null);
@@ -113,10 +161,25 @@ export const TimelinePanel: React.FC<TimelinePanelProps> = ({
   pxPerSecRef.current = pxPerSec;
   const [addChoiceOpen, setAddChoiceOpen] = useState(false);
   const [pickerOpen, setPickerOpen] = useState(false);
+  const [reorderState, setReorderState] = useState<ReorderHoldState | null>(null);
+  const [snapGuideSec, setSnapGuideSec] = useState<number | null>(null);
   const [visibleRangeSec, setVisibleRangeSec] = useState<{ start: number; end: number }>({
     start: 0,
     end: 24,
   });
+
+  const snapTargetsSec = useMemo(() => collectAllSnapTargetsSec(blueprint), [blueprint]);
+  const snapTargetsRef = useRef<number[]>(snapTargetsSec);
+  snapTargetsRef.current = snapTargetsSec;
+
+  const holdTimerRef = useRef<number | null>(null);
+  const holdStartRef = useRef<{
+    clipIdx: number;
+    startX: number;
+    startY: number;
+    label: string;
+    thumb?: string;
+  } | null>(null);
 
   const emitScrubBurst = () => {
     if (!isScrubbingRef.current) {
@@ -157,6 +220,7 @@ export const TimelinePanel: React.FC<TimelinePanelProps> = ({
       window.removeEventListener("resize", syncVisibleRange);
       if (snapTimerRef.current) window.clearTimeout(snapTimerRef.current);
       if (scrubTimerRef.current) window.clearTimeout(scrubTimerRef.current);
+      if (holdTimerRef.current) window.clearTimeout(holdTimerRef.current);
     };
   }, []);
 
@@ -216,10 +280,18 @@ export const TimelinePanel: React.FC<TimelinePanelProps> = ({
     );
     onSeek(Number(rawT.toFixed(2)));
 
-    // Magnetic snap onto nearby keyframe once scrubbing stops
+    // Magnetic snap onto nearby Beat Marks or keyframe once scrubbing settles
     if (snapTimerRef.current) window.clearTimeout(snapTimerRef.current);
     snapTimerRef.current = window.setTimeout(() => {
-      if (!selectedClipId || isPlaying) return;
+      if (isPlaying) return;
+      const beatSnap = snapTimeToBeatMarks(rawT, snapTargetsRef.current, pxPerSecRef.current, 9);
+      if (beatSnap.didSnap && Math.abs(beatSnap.snappedSec - rawT) > 0.015) {
+        setSnapGuideSec(beatSnap.matchedSec);
+        window.setTimeout(() => setSnapGuideSec(null), 500);
+        onSeek(beatSnap.snappedSec);
+        return;
+      }
+      if (!selectedClipId) return;
       const sel =
         blueprint.videoTrack.find((c) => c.id === selectedClipId) ??
         blueprint.overlayTrack.find((c) => c.id === selectedClipId);
@@ -238,9 +310,34 @@ export const TimelinePanel: React.FC<TimelinePanelProps> = ({
     }, 130);
   };
 
-  // Global pointer listeners for clip trim handles + effect/filter/adjust span move & stretch
+  // Global pointer listeners for clip trim handles + universal span move & stretch + press-and-hold reorder
   useEffect(() => {
     const onMove = (e: PointerEvent) => {
+      // Cancel pending hold timer if user drags away before 320ms
+      if (holdStartRef.current && holdTimerRef.current !== null && !reorderState) {
+        if (Math.hypot(e.clientX - holdStartRef.current.startX, e.clientY - holdStartRef.current.startY) > 6) {
+          window.clearTimeout(holdTimerRef.current);
+          holdTimerRef.current = null;
+          holdStartRef.current = null;
+        }
+      }
+
+      if (reorderState && scrollRef.current) {
+        const rect = scrollRef.current.getBoundingClientRect();
+        const padLeft = rect.width * 0.5;
+        const timelineX = e.clientX - rect.left + scrollRef.current.scrollLeft - padLeft;
+        const clipBoxes = blueprint.videoTrack.map((c) => ({
+          leftPx: c.timelineStartSec * pxPerSecRef.current,
+          widthPx: Math.max(28, getClipDurationSec(c.trimStartSec, c.trimEndSec, c.speed) * pxPerSecRef.current),
+        }));
+        const nextHover = computeReorderTargetIndex(timelineX, clipBoxes, reorderState.fromIndex);
+        if (nextHover !== reorderState.hoverIndex) {
+          navigator.vibrate?.(10);
+          setReorderState((prev) => (prev ? { ...prev, hoverIndex: nextHover } : null));
+        }
+        return;
+      }
+
       const trim = trimDragRef.current;
       if (trim) {
         const dx = e.clientX - trim.lastX;
@@ -254,33 +351,62 @@ export const TimelinePanel: React.FC<TimelinePanelProps> = ({
       const span = spanDragRef.current;
       if (span) {
         const deltaSec = (e.clientX - span.startX) / pxPerSecRef.current;
-        const maxDur = Math.max(1, blueprint.totalDurationSec);
-        const minLen = 0.3;
+        const maxDur = Math.max(1, blueprint.totalDurationSec + 6);
+        const minLen = 0.25;
         let nextStart = span.origStart;
         let nextEnd = span.origEnd;
 
         if (span.mode === "move") {
           const len = Math.max(minLen, span.origEnd - span.origStart);
-          nextStart = Math.max(0, Math.min(maxDur - len, span.origStart + deltaSec));
+          const rawStart = Math.max(0, Math.min(maxDur - len, span.origStart + deltaSec));
+          const snapped = snapTimeToBeatMarks(rawStart, snapTargetsRef.current, pxPerSecRef.current, 8);
+          nextStart = snapped.snappedSec;
           nextEnd = nextStart + len;
+          setSnapGuideSec(snapped.didSnap ? snapped.matchedSec : null);
         } else if (span.mode === "left") {
-          nextStart = Math.max(0, Math.min(span.origEnd - minLen, span.origStart + deltaSec));
+          const rawStart = Math.max(0, Math.min(span.origEnd - minLen, span.origStart + deltaSec));
+          const snapped = snapTimeToBeatMarks(rawStart, snapTargetsRef.current, pxPerSecRef.current, 8);
+          nextStart = Math.min(span.origEnd - minLen, snapped.snappedSec);
+          setSnapGuideSec(snapped.didSnap ? snapped.matchedSec : null);
         } else if (span.mode === "right") {
-          nextEnd = Math.min(maxDur, Math.max(span.origStart + minLen, span.origEnd + deltaSec));
+          const rawEnd = Math.min(maxDur, Math.max(span.origStart + minLen, span.origEnd + deltaSec));
+          const snapped = snapTimeToBeatMarks(rawEnd, snapTargetsRef.current, pxPerSecRef.current, 8);
+          nextEnd = Math.max(span.origStart + minLen, snapped.snappedSec);
+          setSnapGuideSec(snapped.didSnap ? snapped.matchedSec : null);
         }
 
         nextStart = Number(nextStart.toFixed(2));
         nextEnd = Number(nextEnd.toFixed(2));
         if (span.kind === "effect") {
           onUpdateEffectSpan(span.id, nextStart, nextEnd);
-        } else {
+        } else if (span.kind === "adjust") {
           onUpdateAdjustmentSpan(span.id, nextStart, nextEnd);
+        } else if (span.kind === "overlay") {
+          onUpdateOverlaySpan?.(span.id, nextStart, nextEnd);
+        } else if (span.kind === "audio") {
+          onUpdateAudioSpan?.(span.id, nextStart, nextEnd);
+        } else if (span.kind === "text") {
+          onUpdateTextSpan?.(span.id, nextStart, nextEnd);
+        } else if (span.kind === "vector") {
+          onUpdateVectorSpan?.(span.id, nextStart, nextEnd);
         }
       }
     };
     const onUp = () => {
+      if (holdTimerRef.current !== null) {
+        window.clearTimeout(holdTimerRef.current);
+        holdTimerRef.current = null;
+      }
+      holdStartRef.current = null;
+      if (reorderState) {
+        if (reorderState.fromIndex !== reorderState.hoverIndex) {
+          onReorderClips?.(reorderState.fromIndex, reorderState.hoverIndex);
+        }
+        setReorderState(null);
+      }
       trimDragRef.current = null;
       spanDragRef.current = null;
+      setSnapGuideSec(null);
     };
     window.addEventListener("pointermove", onMove);
     window.addEventListener("pointerup", onUp);
@@ -290,7 +416,19 @@ export const TimelinePanel: React.FC<TimelinePanelProps> = ({
       window.removeEventListener("pointerup", onUp);
       window.removeEventListener("pointercancel", onUp);
     };
-  }, [blueprint.totalDurationSec, onTrimClip, onUpdateEffectSpan, onUpdateAdjustmentSpan]);
+  }, [
+    blueprint.totalDurationSec,
+    blueprint.videoTrack,
+    onReorderClips,
+    onTrimClip,
+    onUpdateAdjustmentSpan,
+    onUpdateAudioSpan,
+    onUpdateEffectSpan,
+    onUpdateOverlaySpan,
+    onUpdateTextSpan,
+    onUpdateVectorSpan,
+    reorderState,
+  ]);
 
   // 2-finger pinch-to-zoom directly on timeline track container
   const handleTrackPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
@@ -477,23 +615,37 @@ export const TimelinePanel: React.FC<TimelinePanelProps> = ({
   );
 
   const selectedIndex = blueprint.videoTrack.findIndex((c) => c.id === selectedClipId);
+  const textItems = blueprint.textTrack.filter((t) => classifyTextTrackKind(t) === "text");
+  const captionItems = blueprint.textTrack.filter((t) => classifyTextTrackKind(t) === "caption");
+  const stickerTextItems = blueprint.textTrack.filter((t) => classifyTextTrackKind(t) === "sticker");
+  const vectorItems = blueprint.vectorTrack ?? [];
+
   const shouldRenderAdjustRow = showAdjustTrack || blueprint.adjustmentTrack.length > 0;
   const shouldRenderEffectRow = blueprint.effectTrack.length > 0;
-  const shouldRenderTextRow = blueprint.textTrack.length > 0;
+  const shouldRenderTextRow = textItems.length > 0;
+  const shouldRenderCaptionRow = captionItems.length > 0;
   const shouldRenderAudioRow = blueprint.audioTrack.length > 0;
+  const shouldRenderStickerRow = vectorItems.length > 0 || stickerTextItems.length > 0;
+
+  const allClipsMuted =
+    blueprint.videoTrack.length > 0 && blueprint.videoTrack.every((c) => c.muted);
+  const coverThumb =
+    blueprint.posterUrl ||
+    blueprint.videoTrack[0]?.thumbnailUrl ||
+    blueprint.videoTrack[0]?.previewUrl;
 
   return (
     <div className="relative flex flex-col bg-[#0c090a] border-t border-stone-800/80 select-none shrink-0">
-      {/* Compact Timeline Header Bar */}
-      <div className="flex items-center justify-between px-3 py-1 border-b border-stone-800/70">
-        <div className="flex items-center gap-2 text-[11px] font-mono text-stone-300">
-          <span ref={timeReadoutRef} className="text-amber-300 font-bold tabular-nums">
+      {/* Compact Timeline Header Bar + One-Tap Alight Motion Beat Mark Button */}
+      <div className="flex items-center justify-between px-3 py-1 border-b border-stone-800/70 gap-1">
+        <div className="flex items-center gap-1.5 text-[11px] font-mono text-stone-300 min-w-0">
+          <span ref={timeReadoutRef} className="text-amber-300 font-bold tabular-nums shrink-0">
             {currentTimeSec.toFixed(2)}s
           </span>
-          <span className="text-stone-500">/</span>
-          <span className="tabular-nums">{blueprint.totalDurationSec.toFixed(2)}s</span>
+          <span className="text-stone-500 hidden sm:inline">/</span>
+          <span className="tabular-nums hidden sm:inline">{blueprint.totalDurationSec.toFixed(2)}s</span>
           {selectedIndex >= 0 && (
-            <div className="ml-1.5 flex items-center gap-1">
+            <div className="ml-1 flex items-center gap-1">
               <button
                 type="button"
                 disabled={selectedIndex <= 0}
@@ -516,7 +668,21 @@ export const TimelinePanel: React.FC<TimelinePanelProps> = ({
           )}
         </div>
 
-        <div className="flex items-center gap-1">
+        <div className="flex items-center gap-1 shrink-0">
+          {/* Alight Motion-Style One-Tap Beat Mark Button */}
+          {onAddBeatMark && (
+            <button
+              type="button"
+              data-testid="timeline-beat-mark-btn"
+              onClick={() => onAddBeatMark(currentTimeSec)}
+              title="Drop Alight Motion-style Beat Mark at playhead (works playing or paused)"
+              aria-label="Drop Beat Mark"
+              className="px-2 h-6 rounded-lg border border-[#ff2814]/70 bg-gradient-to-r from-[#ff2814]/25 to-[#e6be7a]/25 text-amber-100 text-[10px] font-black flex items-center gap-1 hover:border-amber-300 active:scale-95 cursor-pointer shadow-[0_0_10px_rgba(255,40,20,0.35)]"
+            >
+              <Bookmark className="w-3 h-3 text-[#ff2814] fill-[#ff2814]" />
+              <span>Beat</span>
+            </button>
+          )}
           {onToggleTimelineMode && (
             <button
               type="button"
@@ -556,8 +722,8 @@ export const TimelinePanel: React.FC<TimelinePanelProps> = ({
               type="button"
               onClick={() => onAddMarker(currentTimeSec)}
               aria-label="Add timeline marker"
-              title="Add Timeline Marker"
-              className="neon-btn neon-btn-slate px-1.5 h-6 rounded-lg text-[10px] text-amber-200"
+              title="Add Chapter Marker"
+              className="neon-btn neon-btn-slate px-1.5 h-6 rounded-lg text-[10px] text-amber-200 hidden sm:inline-flex items-center"
             >
               ⚑
             </button>
@@ -590,7 +756,7 @@ export const TimelinePanel: React.FC<TimelinePanelProps> = ({
           >
             <Minus className="w-3 h-3" />
           </button>
-          <span className="text-[10px] font-mono text-stone-400 w-9 text-center tabular-nums">
+          <span className="text-[10px] font-mono text-stone-400 w-8 text-center tabular-nums hidden sm:inline">
             {pxPerSec}px
           </span>
           <button
@@ -632,9 +798,105 @@ export const TimelinePanel: React.FC<TimelinePanelProps> = ({
         />
       </div>
 
-      {/* Comfortable Uncluttered Multi-Track Scroll Body with Fixed Center Playhead */}
-      <div className="relative h-[196px] sm:h-[220px] overflow-hidden">
+      {/* Press-and-Hold Compact Thumbnail Strip Banner */}
+      {reorderState && (
+        <div
+          data-testid="timeline-reorder-strip"
+          className="flex items-center justify-center gap-1.5 px-3 py-1 bg-[#140e0d] border-b border-amber-300/60 shadow-[0_0_16px_rgba(230,190,122,0.3)] z-40"
+        >
+          <span className="text-[9px] font-black uppercase tracking-wider text-amber-200">
+            Reorder Clip → Slot {reorderState.hoverIndex + 1}
+          </span>
+          <div className="flex items-center gap-1 overflow-x-auto max-w-[260px]">
+            {blueprint.videoTrack.map((c, idx) => (
+              <span
+                key={c.id}
+                className={`px-2 py-0.5 rounded text-[9px] font-bold border ${
+                  idx === reorderState.hoverIndex
+                    ? "border-amber-300 bg-amber-400/35 text-white scale-105"
+                    : idx === reorderState.fromIndex
+                      ? "border-orange-400/60 bg-orange-500/20 text-amber-200 opacity-75"
+                      : "border-stone-800 bg-[#050406] text-stone-400"
+                }`}
+              >
+                {idx + 1}. {c.label.slice(0, 8)}
+              </span>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* Comfortable Uncluttered Multi-Track Scroll Body with Fixed Center Playhead & CapCut Left Gutter */}
+      <div className="relative h-[204px] sm:h-[230px] overflow-hidden">
         <div className="vx-center-playhead" />
+
+        {/* CapCut Left Rail beside Main Track: Mute Audio, Cover Thumbnail & AI Clipper shortcut */}
+        <div className="pointer-events-auto absolute left-1.5 top-7 z-30 flex flex-col gap-1 bg-[#0c090a]/90 backdrop-blur-sm border border-stone-800/80 rounded-xl p-1 shadow-lg">
+          <div className="flex items-center gap-1">
+            {onToggleMuteAll && (
+              <button
+                type="button"
+                data-testid="editor-mute-btn"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onToggleMuteAll();
+                }}
+                aria-label="Toggle clip audio mute"
+                title="Mute / Unmute clip audio"
+                className="w-8 h-9 rounded-lg bg-[#140e0d] border border-stone-800 hover:border-amber-300/60 flex flex-col items-center justify-center gap-0.5 cursor-pointer"
+              >
+                {allClipsMuted ? (
+                  <VolumeX className="w-3.5 h-3.5 text-rose-400" />
+                ) : (
+                  <Volume2 className="w-3.5 h-3.5 text-stone-200" />
+                )}
+                <span className="text-[7px] font-bold text-stone-400 leading-none">Mute</span>
+              </button>
+            )}
+            {onOpenCover && (
+              <button
+                type="button"
+                data-testid="editor-cover-btn"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onOpenCover();
+                }}
+                aria-label="Edit video cover"
+                title="Cover Maker"
+                className="relative w-8 h-9 rounded-lg overflow-hidden bg-[#140e0d] border border-amber-300/45 hover:border-amber-300 flex items-end justify-center cursor-pointer"
+              >
+                {coverThumb ? (
+                  <img
+                    src={coverThumb}
+                    alt="Cover"
+                    className="absolute inset-0 w-full h-full object-cover opacity-80"
+                  />
+                ) : (
+                  <ImageIcon className="w-3.5 h-3.5 text-amber-200 mb-3" />
+                )}
+                <span className="relative z-10 w-full bg-black/75 text-[7px] font-bold text-amber-100 text-center py-0.5 leading-none">
+                  Cover
+                </span>
+              </button>
+            )}
+          </div>
+          {onOpenAiClipper && (
+            <button
+              type="button"
+              data-testid="timeline-ai-clipper-btn"
+              onClick={(e) => {
+                e.stopPropagation();
+                onOpenAiClipper();
+              }}
+              title="AI Clipper & Smart Co-Pilot"
+              aria-label="AI Clipper"
+              className="w-full py-0.5 rounded-md bg-gradient-to-r from-[#ff7a36]/20 to-[#e6be7a]/20 border border-amber-300/40 text-[8px] font-black text-amber-200 flex items-center justify-center gap-0.5 cursor-pointer"
+            >
+              <Scissors className="w-2.5 h-2.5" />
+              <span>AI Clip</span>
+            </button>
+          )}
+        </div>
 
         <div
           ref={scrollRef}
@@ -653,7 +915,7 @@ export const TimelinePanel: React.FC<TimelinePanelProps> = ({
           }}
         >
           <div className="relative py-2 space-y-2 min-h-full" style={{ width: `${totalWidthPx}px` }}>
-            {/* Time Ruler + Chapter Markers */}
+            {/* Time Ruler + Alight Motion Red/Gold Beat Marks */}
             <div className="relative h-4 border-b border-stone-800/80">
               {ticks.map((sec) => (
                 <div
@@ -667,24 +929,57 @@ export const TimelinePanel: React.FC<TimelinePanelProps> = ({
                   </span>
                 </div>
               ))}
-              {(blueprint.markers ?? []).map((m) => (
-                <button
-                  key={m.id}
-                  type="button"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    onSeek(m.timeSec);
-                  }}
-                  title={m.label}
-                  className="absolute top-0 -translate-x-1/2 h-3.5 px-1 rounded bg-amber-400 text-[8px] font-black text-black z-20"
-                  style={{ left: `${m.timeSec * pxPerSec}px`, backgroundColor: m.color }}
-                >
-                  ⚑
-                </button>
-              ))}
+              {(blueprint.markers ?? []).map((m) => {
+                const isBeat = (m.kind ?? "beat") === "beat";
+                return (
+                  <div
+                    key={m.id}
+                    className="absolute top-0 z-20 -translate-x-1/2"
+                    style={{ left: `${m.timeSec * pxPerSec}px` }}
+                  >
+                    <button
+                      type="button"
+                      data-testid={isBeat ? "timeline-beat-mark" : "timeline-marker"}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        onSeek(m.timeSec);
+                      }}
+                      onDoubleClick={(e) => {
+                        e.stopPropagation();
+                        onRemoveMarker?.(m.id);
+                      }}
+                      title={`${m.label} (double-tap to remove)`}
+                      className={`h-3.5 px-1 rounded text-[8px] font-black cursor-pointer flex items-center gap-0.5 ${
+                        isBeat
+                          ? "bg-gradient-to-r from-[#ff2814] to-[#e6be7a] text-white shadow-[0_0_8px_rgba(255,40,20,0.85)]"
+                          : "bg-amber-400 text-black"
+                      }`}
+                    >
+                      <span>{isBeat ? "♦" : "⚑"}</span>
+                    </button>
+                    {/* Crisp vertical beat hairline spanning across tracks */}
+                    <div
+                      className="pointer-events-none mx-auto w-[1.5px] h-[178px]"
+                      style={{
+                        background: isBeat
+                          ? "linear-gradient(180deg, rgba(255,40,20,0.95) 0%, rgba(230,190,122,0.55) 55%, rgba(255,40,20,0) 100%)"
+                          : "rgba(230,190,122,0.35)",
+                      }}
+                    />
+                  </div>
+                );
+              })}
+
+              {/* Magnetic snap alignment guide line */}
+              {snapGuideSec !== null && (
+                <div
+                  className="pointer-events-none absolute top-0 w-0.5 h-[186px] bg-amber-300 shadow-[0_0_10px_#e6be7a] z-30"
+                  style={{ left: `${snapGuideSec * pxPerSec}px` }}
+                />
+              )}
             </div>
 
-            {/* Track 1: Main Video Track + Draggable [ | ] Trim Handles + ◆ Transition Diamonds */}
+            {/* Track 1: Main Video Track + Press-and-Hold Reorder + Draggable Trim Handles + Transitions */}
             <div className="relative h-12">
               {blueprint.videoTrack.length === 0 && (
                 <div className="flex items-center gap-1.5 text-[10px] text-stone-400 h-full">
@@ -696,20 +991,51 @@ export const TimelinePanel: React.FC<TimelinePanelProps> = ({
                 const leftPx = clip.timelineStartSec * pxPerSec;
                 const widthPx = Math.max(28, dur * pxPerSec);
                 const isSelected = clip.id === selectedClipId;
+                const isHoldDragging = reorderState?.fromIndex === idx;
+                const isHoverTarget = reorderState && reorderState.hoverIndex === idx && reorderState.fromIndex !== idx;
                 const hasNext = idx < blueprint.videoTrack.length - 1;
                 const uniqueKfTimes = collectClipKeyframeTimesSec(clip);
 
                 return (
                   <React.Fragment key={clip.id}>
                     <div
+                      data-testid={`timeline-video-clip-${idx}`}
                       onClick={(e) => {
                         e.stopPropagation();
                         onSelectClip(clip.id);
                       }}
-                      className={`absolute top-0 h-12 rounded-lg overflow-hidden cursor-pointer ${
-                        isSelected
-                          ? "vx-clip-selected z-20"
-                          : "border border-stone-800/80 hover:border-amber-400/60"
+                      onPointerDown={(e) => {
+                        if (e.button !== 0 && e.pointerType === "mouse") return;
+                        holdStartRef.current = {
+                          clipIdx: idx,
+                          startX: e.clientX,
+                          startY: e.clientY,
+                          label: clip.label,
+                          thumb: clip.thumbnailUrl || clip.previewUrl,
+                        };
+                        if (holdTimerRef.current !== null) window.clearTimeout(holdTimerRef.current);
+                        if (onReorderClips && blueprint.videoTrack.length > 1) {
+                          holdTimerRef.current = window.setTimeout(() => {
+                            if (!holdStartRef.current) return;
+                            navigator.vibrate?.(15);
+                            onSelectClip(clip.id);
+                            setReorderState({
+                              fromIndex: holdStartRef.current.clipIdx,
+                              hoverIndex: holdStartRef.current.clipIdx,
+                              label: holdStartRef.current.label,
+                              thumb: holdStartRef.current.thumb,
+                            });
+                          }, 320);
+                        }
+                      }}
+                      className={`absolute top-0 h-12 rounded-lg overflow-hidden cursor-pointer transition-transform ${
+                        isHoldDragging
+                          ? "scale-105 z-40 ring-2 ring-amber-300 shadow-[0_10px_28px_rgba(230,190,122,0.65)]"
+                          : isHoverTarget
+                            ? "z-30 ring-2 ring-orange-400"
+                            : isSelected
+                              ? "vx-clip-selected z-20"
+                              : "border border-stone-800/80 hover:border-amber-400/60"
                       }`}
                       style={{ left: `${leftPx}px`, width: `${widthPx}px` }}
                     >
@@ -1029,30 +1355,80 @@ export const TimelinePanel: React.FC<TimelinePanelProps> = ({
               </div>
             )}
 
-            {/* Track 3: Overlay / PIP Track */}
+            {/* Track 3: Overlay / PIP Track (Draggable + Left/Right Trim Handles) */}
             {blueprint.overlayTrack.length > 0 && (
-              <div className="relative h-6">
+              <div data-testid="timeline-overlay-track" className="relative h-7">
                 {blueprint.overlayTrack.map((ov) => {
                   const dur = getClipDurationSec(ov.trimStartSec, ov.trimEndSec, ov.speed);
+                  const isSelected = ov.id === selectedClipId;
                   return (
                     <div
                       key={ov.id}
+                      data-testid="overlay-span-bar"
                       onClick={(e) => {
                         e.stopPropagation();
                         onSelectClip(ov.id);
                       }}
-                      className={`absolute top-0 h-6 rounded-md border flex items-center gap-1 px-2 text-[9px] font-semibold cursor-pointer ${
-                        ov.id === selectedClipId
-                          ? "border-amber-300 bg-amber-400/25 text-amber-100"
+                      onPointerDown={(e) => {
+                        e.stopPropagation();
+                        onSelectClip(ov.id);
+                        spanDragRef.current = {
+                          kind: "overlay",
+                          id: ov.id,
+                          mode: "move",
+                          startX: e.clientX,
+                          origStart: ov.timelineStartSec,
+                          origEnd: ov.timelineStartSec + dur,
+                        };
+                      }}
+                      className={`absolute top-0 h-7 rounded-md border flex items-center gap-1 px-2.5 text-[9px] font-semibold cursor-grab active:cursor-grabbing ${
+                        isSelected
+                          ? "border-amber-300 bg-amber-400/30 text-white z-20 ring-1 ring-white/75"
                           : "border-orange-500/50 bg-orange-500/20 text-orange-200"
                       }`}
                       style={{
                         left: `${ov.timelineStartSec * pxPerSec}px`,
-                        width: `${Math.max(40, dur * pxPerSec)}px`,
+                        width: `${Math.max(44, dur * pxPerSec)}px`,
                       }}
                     >
                       <Layers className="w-2.5 h-2.5 shrink-0" />
                       <span className="truncate">{ov.label}</span>
+                      {isSelected && (
+                        <>
+                          <div
+                            onPointerDown={(e) => {
+                              e.stopPropagation();
+                              spanDragRef.current = {
+                                kind: "overlay",
+                                id: ov.id,
+                                mode: "left",
+                                startX: e.clientX,
+                                origStart: ov.timelineStartSec,
+                                origEnd: ov.timelineStartSec + dur,
+                              };
+                            }}
+                            className="absolute left-0 inset-y-0 w-2.5 bg-white rounded-l-md cursor-ew-resize flex items-center justify-center z-30"
+                          >
+                            <span className="w-[2px] h-3 bg-stone-800 rounded-full" />
+                          </div>
+                          <div
+                            onPointerDown={(e) => {
+                              e.stopPropagation();
+                              spanDragRef.current = {
+                                kind: "overlay",
+                                id: ov.id,
+                                mode: "right",
+                                startX: e.clientX,
+                                origStart: ov.timelineStartSec,
+                                origEnd: ov.timelineStartSec + dur,
+                              };
+                            }}
+                            className="absolute right-0 inset-y-0 w-2.5 bg-white rounded-r-md cursor-ew-resize flex items-center justify-center z-30"
+                          >
+                            <span className="w-[2px] h-3 bg-stone-800 rounded-full" />
+                          </div>
+                        </>
+                      )}
                     </div>
                   );
                 })}
@@ -1143,88 +1519,378 @@ export const TimelinePanel: React.FC<TimelinePanelProps> = ({
               </div>
             )}
 
-            {/* Track 5: Text / 3D Titles */}
+            {/* Track 5: Text / 3D Titles (Draggable + Left/Right Trim Handles) */}
             {shouldRenderTextRow && (
-              <div className="relative h-6">
-                {blueprint.textTrack.map((txt) => (
-                  <div
-                    key={txt.id}
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      onSelectText(txt.id);
-                    }}
-                    className={`absolute top-0 h-6 rounded-md border flex items-center gap-1 px-2 text-[9px] font-bold cursor-pointer ${
-                      txt.id === selectedTextId
-                        ? "border-amber-300 bg-amber-500/35 text-white"
-                        : "border-amber-500/50 bg-amber-500/18 text-amber-200"
-                    }`}
-                    style={{
-                      left: `${txt.startSec * pxPerSec}px`,
-                      width: `${Math.max(42, (txt.endSec - txt.startSec) * pxPerSec)}px`,
-                    }}
-                  >
-                    <Type className="w-2.5 h-2.5 shrink-0" />
-                    <span className="truncate">{txt.content}</span>
-                  </div>
-                ))}
+              <div data-testid="timeline-text-track" className="relative h-6">
+                {textItems.map((txt) => {
+                  const isSelected = txt.id === selectedTextId;
+                  return (
+                    <div
+                      key={txt.id}
+                      data-testid="text-span-bar"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        onSelectText(txt.id);
+                      }}
+                      onPointerDown={(e) => {
+                        e.stopPropagation();
+                        onSelectText(txt.id);
+                        spanDragRef.current = {
+                          kind: "text",
+                          id: txt.id,
+                          mode: "move",
+                          startX: e.clientX,
+                          origStart: txt.startSec,
+                          origEnd: txt.endSec,
+                        };
+                      }}
+                      className={`absolute top-0 h-6 rounded-md border flex items-center gap-1 px-2.5 text-[9px] font-bold cursor-grab active:cursor-grabbing ${
+                        isSelected
+                          ? "border-amber-300 bg-amber-500/35 text-white z-20 ring-1 ring-white/75"
+                          : "border-amber-500/50 bg-amber-500/18 text-amber-200"
+                      }`}
+                      style={{
+                        left: `${txt.startSec * pxPerSec}px`,
+                        width: `${Math.max(44, (txt.endSec - txt.startSec) * pxPerSec)}px`,
+                      }}
+                    >
+                      <Type className="w-2.5 h-2.5 shrink-0" />
+                      <span className="truncate">{txt.content}</span>
+                      {isSelected && (
+                        <>
+                          <div
+                            onPointerDown={(e) => {
+                              e.stopPropagation();
+                              spanDragRef.current = { kind: "text", id: txt.id, mode: "left", startX: e.clientX, origStart: txt.startSec, origEnd: txt.endSec };
+                            }}
+                            className="absolute left-0 inset-y-0 w-2 bg-white rounded-l-md cursor-ew-resize z-30"
+                          />
+                          <div
+                            onPointerDown={(e) => {
+                              e.stopPropagation();
+                              spanDragRef.current = { kind: "text", id: txt.id, mode: "right", startX: e.clientX, origStart: txt.startSec, origEnd: txt.endSec };
+                            }}
+                            className="absolute right-0 inset-y-0 w-2 bg-white rounded-r-md cursor-ew-resize z-30"
+                          />
+                        </>
+                      )}
+                    </div>
+                  );
+                })}
               </div>
             )}
 
-            {/* Track 6: Audio & Beat Dots */}
-            {shouldRenderAudioRow && (
-              <div className="relative h-7">
-                {blueprint.audioTrack.map((aud) => (
-                  <div
-                    key={aud.id}
+            {/* Track 5B: Dedicated Auto-Captions Track (CapCut Orange Blocks, Draggable & Trimmable) */}
+            {shouldRenderCaptionRow && (
+              <div data-testid="timeline-caption-track" className="relative h-6">
+                {captionItems.map((cap) => {
+                  const isSelected = cap.id === selectedTextId;
+                  return (
+                    <div
+                      key={cap.id}
+                      data-testid="caption-span-bar"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        onSelectText(cap.id);
+                      }}
+                      onPointerDown={(e) => {
+                        e.stopPropagation();
+                        onSelectText(cap.id);
+                        spanDragRef.current = {
+                          kind: "text",
+                          id: cap.id,
+                          mode: "move",
+                          startX: e.clientX,
+                          origStart: cap.startSec,
+                          origEnd: cap.endSec,
+                        };
+                      }}
+                      className={`absolute top-0 h-6 rounded-md border flex items-center gap-1 px-2.5 text-[9px] font-bold cursor-grab active:cursor-grabbing ${
+                        isSelected
+                          ? "border-white bg-[#ff7a36]/55 text-white z-20 ring-1 ring-white/80"
+                          : "border-[#ff7a36]/65 bg-[#ff7a36]/25 text-amber-100"
+                      }`}
+                      style={{
+                        left: `${cap.startSec * pxPerSec}px`,
+                        width: `${Math.max(44, (cap.endSec - cap.startSec) * pxPerSec)}px`,
+                      }}
+                    >
+                      <Subtitles className="w-2.5 h-2.5 shrink-0" />
+                      <span className="truncate">{cap.content}</span>
+                      {isSelected && (
+                        <>
+                          <div
+                            onPointerDown={(e) => {
+                              e.stopPropagation();
+                              spanDragRef.current = { kind: "text", id: cap.id, mode: "left", startX: e.clientX, origStart: cap.startSec, origEnd: cap.endSec };
+                            }}
+                            className="absolute left-0 inset-y-0 w-2 bg-white rounded-l-md cursor-ew-resize z-30"
+                          />
+                          <div
+                            onPointerDown={(e) => {
+                              e.stopPropagation();
+                              spanDragRef.current = { kind: "text", id: cap.id, mode: "right", startX: e.clientX, origStart: cap.startSec, origEnd: cap.endSec };
+                            }}
+                            className="absolute right-0 inset-y-0 w-2 bg-white rounded-r-md cursor-ew-resize z-30"
+                          />
+                        </>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+
+            {/* Track 6: Stickers & Vectors Track (Draggable & Trimmable) */}
+            {shouldRenderStickerRow && (
+              <div data-testid="timeline-sticker-track" className="relative h-6">
+                {vectorItems.map((vec) => {
+                  const isSelected = vec.id === selectedVectorId;
+                  return (
+                    <div
+                      key={vec.id}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        onSelectVector?.(vec.id);
+                      }}
+                      onPointerDown={(e) => {
+                        e.stopPropagation();
+                        onSelectVector?.(vec.id);
+                        spanDragRef.current = {
+                          kind: "vector",
+                          id: vec.id,
+                          mode: "move",
+                          startX: e.clientX,
+                          origStart: vec.startSec,
+                          origEnd: vec.endSec,
+                        };
+                      }}
+                      className={`absolute top-0 h-6 rounded-md border flex items-center gap-1 px-2 text-[9px] font-bold cursor-grab active:cursor-grabbing ${
+                        isSelected
+                          ? "border-amber-300 bg-rose-500/35 text-white z-20 ring-1 ring-white/75"
+                          : "border-rose-400/50 bg-rose-500/20 text-rose-100"
+                      }`}
+                      style={{
+                        left: `${vec.startSec * pxPerSec}px`,
+                        width: `${Math.max(40, (vec.endSec - vec.startSec) * pxPerSec)}px`,
+                      }}
+                    >
+                      <Shapes className="w-2.5 h-2.5 shrink-0" />
+                      <span className="truncate">{vec.name}</span>
+                      {isSelected && (
+                        <>
+                          <div
+                            onPointerDown={(e) => {
+                              e.stopPropagation();
+                              spanDragRef.current = { kind: "vector", id: vec.id, mode: "left", startX: e.clientX, origStart: vec.startSec, origEnd: vec.endSec };
+                            }}
+                            className="absolute left-0 inset-y-0 w-2 bg-white rounded-l-md cursor-ew-resize z-30"
+                          />
+                          <div
+                            onPointerDown={(e) => {
+                              e.stopPropagation();
+                              spanDragRef.current = { kind: "vector", id: vec.id, mode: "right", startX: e.clientX, origStart: vec.startSec, origEnd: vec.endSec };
+                            }}
+                            className="absolute right-0 inset-y-0 w-2 bg-white rounded-r-md cursor-ew-resize z-30"
+                          />
+                        </>
+                      )}
+                    </div>
+                  );
+                })}
+                {stickerTextItems.map((stk) => {
+                  const isSelected = stk.id === selectedTextId;
+                  return (
+                    <div
+                      key={stk.id}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        onSelectText(stk.id);
+                      }}
+                      onPointerDown={(e) => {
+                        e.stopPropagation();
+                        onSelectText(stk.id);
+                        spanDragRef.current = {
+                          kind: "text",
+                          id: stk.id,
+                          mode: "move",
+                          startX: e.clientX,
+                          origStart: stk.startSec,
+                          origEnd: stk.endSec,
+                        };
+                      }}
+                      className={`absolute top-0 h-6 rounded-md border flex items-center gap-1 px-2 text-[9px] font-bold cursor-grab active:cursor-grabbing ${
+                        isSelected
+                          ? "border-amber-300 bg-rose-500/35 text-white z-20 ring-1 ring-white/75"
+                          : "border-rose-400/50 bg-rose-500/20 text-rose-100"
+                      }`}
+                      style={{
+                        left: `${stk.startSec * pxPerSec}px`,
+                        width: `${Math.max(38, (stk.endSec - stk.startSec) * pxPerSec)}px`,
+                      }}
+                    >
+                      <span>{stk.content}</span>
+                      {isSelected && (
+                        <>
+                          <div
+                            onPointerDown={(e) => {
+                              e.stopPropagation();
+                              spanDragRef.current = { kind: "text", id: stk.id, mode: "left", startX: e.clientX, origStart: stk.startSec, origEnd: stk.endSec };
+                            }}
+                            className="absolute left-0 inset-y-0 w-2 bg-white rounded-l-md cursor-ew-resize z-30"
+                          />
+                          <div
+                            onPointerDown={(e) => {
+                              e.stopPropagation();
+                              spanDragRef.current = { kind: "text", id: stk.id, mode: "right", startX: e.clientX, origStart: stk.startSec, origEnd: stk.endSec };
+                            }}
+                            className="absolute right-0 inset-y-0 w-2 bg-white rounded-r-md cursor-ew-resize z-30"
+                          />
+                        </>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+
+            {/* Track 7: Audio & Beat Dots (Draggable + Left/Right Trim Handles, or CapCut "+ Add audio" row) */}
+            {shouldRenderAudioRow ? (
+              <div data-testid="timeline-audio-track" className="relative h-7">
+                {blueprint.audioTrack.map((aud) => {
+                  const isSelected = aud.id === selectedAudioId;
+                  return (
+                    <div
+                      key={aud.id}
+                      data-testid="audio-span-bar"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        onSelectAudio(aud.id);
+                      }}
+                      onPointerDown={(e) => {
+                        e.stopPropagation();
+                        onSelectAudio(aud.id);
+                        spanDragRef.current = {
+                          kind: "audio",
+                          id: aud.id,
+                          mode: "move",
+                          startX: e.clientX,
+                          origStart: aud.timelineStartSec,
+                          origEnd: aud.timelineStartSec + aud.durationSec,
+                        };
+                      }}
+                      className={`absolute top-0 h-7 rounded-md border flex items-center gap-1.5 px-2.5 text-[9px] font-semibold cursor-grab active:cursor-grabbing overflow-hidden ${
+                        isSelected
+                          ? "border-emerald-300 bg-emerald-500/35 text-white z-20 ring-1 ring-white/75"
+                          : "border-emerald-500/45 bg-emerald-500/16 text-emerald-200"
+                      }`}
+                      style={{
+                        left: `${aud.timelineStartSec * pxPerSec}px`,
+                        width: `${Math.max(44, aud.durationSec * pxPerSec)}px`,
+                      }}
+                    >
+                      <Music className="w-2.5 h-2.5 shrink-0 z-10" />
+                      <span className="truncate z-10">{aud.label}</span>
+                      {(() => {
+                        const widthPx = Math.max(44, aud.durationSec * pxPerSec);
+                        const barGap = pxPerSec < 48 ? 10 : pxPerSec < 90 ? 6 : 4;
+                        const barCount = Math.min(80, Math.floor(widthPx / barGap));
+                        return (
+                          <div className="pointer-events-none absolute inset-x-1 bottom-0.5 h-3 flex items-end gap-[2px] opacity-35">
+                            {Array.from({ length: barCount }, (_, wi) => {
+                              const hPct = 25 + Math.abs(Math.sin(wi * 1.43 + aud.timelineStartSec)) * 75;
+                              return (
+                                <span
+                                  key={wi}
+                                  className="flex-1 bg-emerald-300 rounded-t-[1px]"
+                                  style={{ height: `${hPct}%` }}
+                                />
+                              );
+                            })}
+                          </div>
+                        );
+                      })()}
+                      {aud.beatTimestampsSec.map((b, bi) => {
+                        const offsetPx = (b - aud.timelineStartSec) * pxPerSec;
+                        if (offsetPx < 0 || offsetPx > aud.durationSec * pxPerSec) return null;
+                        return (
+                          <span
+                            key={`${aud.id}_b_${bi}`}
+                            className="pointer-events-none absolute bottom-1 w-1.5 h-1.5 rounded-full bg-amber-300 shadow-[0_0_4px_#e6be7a]"
+                            style={{ left: `${offsetPx}px` }}
+                          />
+                        );
+                      })}
+                      {isSelected && (
+                        <>
+                          <div
+                            onPointerDown={(e) => {
+                              e.stopPropagation();
+                              spanDragRef.current = {
+                                kind: "audio",
+                                id: aud.id,
+                                mode: "left",
+                                startX: e.clientX,
+                                origStart: aud.timelineStartSec,
+                                origEnd: aud.timelineStartSec + aud.durationSec,
+                              };
+                            }}
+                            className="absolute left-0 inset-y-0 w-2.5 bg-white rounded-l-md cursor-ew-resize flex items-center justify-center z-30"
+                          >
+                            <span className="w-[2px] h-3 bg-stone-800 rounded-full" />
+                          </div>
+                          <div
+                            onPointerDown={(e) => {
+                              e.stopPropagation();
+                              spanDragRef.current = {
+                                kind: "audio",
+                                id: aud.id,
+                                mode: "right",
+                                startX: e.clientX,
+                                origStart: aud.timelineStartSec,
+                                origEnd: aud.timelineStartSec + aud.durationSec,
+                              };
+                            }}
+                            className="absolute right-0 inset-y-0 w-2.5 bg-white rounded-r-md cursor-ew-resize flex items-center justify-center z-30"
+                          >
+                            <span className="w-[2px] h-3 bg-stone-800 rounded-full" />
+                          </div>
+                        </>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            ) : (
+              <div className="flex items-center gap-2 pt-0.5 pl-16">
+                {onOpenAudioPicker && (
+                  <button
+                    type="button"
+                    data-testid="timeline-add-audio-row"
                     onClick={(e) => {
                       e.stopPropagation();
-                      onSelectAudio(aud.id);
+                      onOpenAudioPicker();
                     }}
-                    className={`absolute top-0 h-7 rounded-md border flex items-center gap-1.5 px-2 text-[9px] font-semibold cursor-pointer overflow-hidden ${
-                      aud.id === selectedAudioId
-                        ? "border-emerald-300 bg-emerald-500/30 text-white"
-                        : "border-emerald-500/45 bg-emerald-500/16 text-emerald-200"
-                    }`}
-                    style={{
-                      left: `${aud.timelineStartSec * pxPerSec}px`,
-                      width: `${Math.max(44, aud.durationSec * pxPerSec)}px`,
-                    }}
+                    className="h-6 px-2.5 rounded-md border border-dashed border-stone-700/80 bg-[#140e0d]/85 hover:border-amber-300/60 text-[10px] font-semibold text-stone-300 flex items-center gap-1 cursor-pointer"
                   >
-                    <Music className="w-2.5 h-2.5 shrink-0 z-10" />
-                    <span className="truncate z-10">{aud.label}</span>
-                    {/* CapCut LOD Audio Waveform (adapts bar count to zoom level) */}
-                    {(() => {
-                      const widthPx = Math.max(44, aud.durationSec * pxPerSec);
-                      const barGap = pxPerSec < 48 ? 10 : pxPerSec < 90 ? 6 : 4;
-                      const barCount = Math.min(80, Math.floor(widthPx / barGap));
-                      return (
-                        <div className="pointer-events-none absolute inset-x-1 bottom-0.5 h-3 flex items-end gap-[2px] opacity-35">
-                          {Array.from({ length: barCount }, (_, wi) => {
-                            const hPct = 25 + Math.abs(Math.sin(wi * 1.43 + aud.timelineStartSec)) * 75;
-                            return (
-                              <span
-                                key={wi}
-                                className="flex-1 bg-emerald-300 rounded-t-[1px]"
-                                style={{ height: `${hPct}%` }}
-                              />
-                            );
-                          })}
-                        </div>
-                      );
-                    })()}
-                    {aud.beatTimestampsSec.map((b, bi) => {
-                      const offsetPx = (b - aud.timelineStartSec) * pxPerSec;
-                      if (offsetPx < 0 || offsetPx > aud.durationSec * pxPerSec) return null;
-                      return (
-                        <span
-                          key={`${aud.id}_b_${bi}`}
-                          className="pointer-events-none absolute bottom-1 w-1.5 h-1.5 rounded-full bg-amber-300 shadow-[0_0_4px_#e6be7a]"
-                          style={{ left: `${offsetPx}px` }}
-                        />
-                      );
-                    })}
-                  </div>
-                ))}
+                    <Music className="w-3 h-3 text-emerald-300" />
+                    <span>+ Add audio</span>
+                  </button>
+                )}
+                {!shouldRenderTextRow && onOpenTextSheet && (
+                  <button
+                    type="button"
+                    data-testid="timeline-add-text-row"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      onOpenTextSheet();
+                    }}
+                    className="h-6 px-2.5 rounded-md border border-dashed border-stone-700/80 bg-[#140e0d]/85 hover:border-amber-300/60 text-[10px] font-semibold text-stone-300 flex items-center gap-1 cursor-pointer"
+                  >
+                    <Type className="w-3 h-3 text-amber-300" />
+                    <span>+ Add text</span>
+                  </button>
+                )}
               </div>
             )}
           </div>
